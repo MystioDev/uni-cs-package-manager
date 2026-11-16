@@ -1,0 +1,15 @@
+# Project Documentation
+
+Documentation for **uni-cs-package-manager** (*Csomagküldő szolgáltatás kezelő rendszere*), a C# (.NET 10) + Entity Framework Core + SQLite console application for **Haladó programozási technikák 1**.
+
+## Contents
+
+- [Architecture & Design Decisions](./architecture.md) — Layering, domain model, parcel inheritance, lifecycle state machine, and error handling
+- [Database & EF Core Setup](./database.md) — Entity schema, Fluent API mappings, SQLite configuration, and `dotnet-ef` migration workflow
+- [Changelog & Summary of Changes](./changelog.md) — Summary of repository setup, environment scaffolding, and current implementation status
+
+## Related Course Specifications
+
+- [Assignment Specification](../specification/md-format/01_beadando_specifikacio.md)
+- [Minimum Requirements](../specification/md-format/02_ertekelhetoseg_minimumfeltetelei.md)
+- [Grading Rubric](../specification/md-format/03_ertekelesi_rendszer.md)

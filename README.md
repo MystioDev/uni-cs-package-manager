@@ -16,7 +16,17 @@ The application is a console desktop management system backed by **Entity Framew
 
 ```text
 .
-├── docs/                           # Project documentation (architecture, design notes, usage, etc.)
+├── .config/                        # Local dotnet tool manifest (dotnet-ef)
+├── Data/                           # EF Core AppDbContext, DatabaseInitializer, and Migrations/
+├── Exceptions/                     # Domain/business rule exceptions
+├── Extensions/                     # Extension methods (e.g., PackageStatusExtensions)
+├── Models/                         # Domain entities and Models/Enums/
+├── Services/                       # Business logic, search, and reporting service components
+├── docs/                           # Project documentation (architecture, database, changelog)
+│   ├── README.md
+│   ├── architecture.md
+│   ├── database.md
+│   └── changelog.md
 ├── specification/                  # Original assignment PDFs
 │   ├── 01_beadando_specifikacio.pdf
 │   ├── 02_ertekelhetoseg_minimumfeltetelei.pdf
@@ -35,7 +45,11 @@ The application is a console desktop management system backed by **Entity Framew
 
 ### Project Documentation (`docs/`)
 
-The [`docs/`](./docs/) directory is reserved for project-specific documentation (architecture decisions, data model / ER diagrams, EF Core migration notes, developer guides, and oral defense preparation notes).
+Detailed project documentation is maintained in [`docs/`](./docs/README.md):
+
+- [Architecture & Design Decisions](./docs/architecture.md) — Layering, domain model, parcel inheritance, lifecycle state machine, and error handling
+- [Database & EF Core Setup](./docs/database.md) — ER schema, Fluent API configuration, SQLite setup, and EF Core migration commands
+- [Changelog & Summary of Changes](./docs/changelog.md) — Summary of environment setup and repository changes
 
 ### Specifications (`specification/md-format/`)
 
