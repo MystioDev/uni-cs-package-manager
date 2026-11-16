@@ -34,6 +34,11 @@ internal class Program
             Console.Write("Választás: ");
             string? choice = Console.ReadLine();
 
+            if (choice is null)
+            {
+                break;
+            }
+
             switch (choice)
             {
                 case "1":

@@ -34,4 +34,5 @@ This document tracks the setup and incremental changes made to the repository.
 ### 3. Earlier Baseline Commits
 - **Specification Markdown Conversion (`aa7520d`)**: Converted the three course PDFs into structured Markdown in `specification/md-format/` and added root `README.md`.
 - **Course Specifications (`7ad35c9`)**: Added official assignment PDFs in `specification/`.
-- **Project Initialization (`91e3696`, `06cdb26`)**: Created initial `.NET 10` console project, `Program.cs` menu skeleton, `Dockerfile`, and `.gitignore`.
+- **Project Initialization (`91e3696`, `06cdb26`)**: Created initial `.NET 10` console project, `Program.cs` menu skeleton, and `.gitignore`.
+- **Docker Removal**: Removed Docker configuration (`Dockerfile`, `.dockerignore`, `<DockerDefaultTargetOS>`, and IDE Docker run configurations) so the project remains a pure .NET 10 console application.

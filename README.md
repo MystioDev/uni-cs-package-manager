@@ -37,8 +37,7 @@ The application is a console desktop management system backed by **Entity Framew
 │       └── 03_ertekelesi_rendszer.md
 ├── Program.cs                      # Application entry point & console menu skeleton
 ├── uni-cs-package-manager.csproj   # .NET 10 project configuration
-├── uni-cs-package-manager.slnx     # Solution file
-└── Dockerfile                      # Container build/runtime definition
+└── uni-cs-package-manager.slnx     # Solution file
 ```
 
 ## Documentation & Specifications
@@ -65,7 +64,6 @@ Markdown conversions of the official Hungarian course PDFs are located in [`spec
 
 - **Language / Runtime:** C# / .NET 10 (`net10.0`)
 - **Data Access (per specification):** Entity Framework Core + SQLite (with EF Core migrations)
-- **Containerization:** Docker (see [`Dockerfile`](./Dockerfile))
 
 ## Getting Started
 
@@ -75,11 +73,4 @@ Markdown conversions of the official Hungarian course PDFs are located in [`spec
 dotnet restore
 dotnet build
 dotnet run
-```
-
-### Run with Docker
-
-```bash
-docker build -t uni-cs-package-manager .
-docker run -it --rm uni-cs-package-manager
 ```
