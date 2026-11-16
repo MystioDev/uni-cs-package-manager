@@ -1,9 +1,20 @@
-﻿namespace uni_cs_package_manager;
+using uni_cs_package_manager.Data;
+using uni_cs_package_manager.Services;
+
+namespace uni_cs_package_manager;
 
 internal class Program
 {
     static void Main(string[] args)
     {
+        DatabaseInitializer.Initialize();
+
+        using var dbContext = new AppDbContext();
+        var customerService = new CustomerService(dbContext);
+        var packageService = new PackageService(dbContext);
+        var searchService = new SearchService(dbContext);
+        var reportService = new ReportService(dbContext);
+
         bool running = true;
 
         while (running)
