@@ -4,11 +4,11 @@ This document tracks the setup and incremental changes made to the repository.
 
 ## 2026-11-16 — Documentation & Environment Setup
 
-### 1. Project Documentation (`docs/`)
-- Added [docs/README.md](./README.md) as the documentation index.
-- Added [docs/architecture.md](./architecture.md) covering layering, domain modeling, TPH inheritance, lifecycle state machine, and error handling strategy.
-- Added [docs/database.md](./database.md) covering the ER schema, Fluent API configuration, SQLite setup, and EF Core CLI migration commands.
-- Added this summary in [docs/changelog.md](./changelog.md) and removed the placeholder `docs/.gitkeep`.
+### 1. Project Documentation (`.docs/`)
+- Added [.docs/README.md](./README.md) as the documentation index.
+- Added [.docs/architecture.md](./architecture.md) covering layering, domain modeling, TPH inheritance, lifecycle state machine, and error handling strategy.
+- Added [.docs/database.md](./database.md) covering the ER schema, Fluent API configuration, SQLite setup, and EF Core CLI migration commands.
+- Added this summary in [.docs/changelog.md](./changelog.md) and removed the placeholder `docs/.gitkeep`.
 
 ### 2. Core Environment & EF Core Scaffolding
 - **NuGet Packages (`uni-cs-package-manager.csproj`)**:

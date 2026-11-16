@@ -22,7 +22,7 @@ The application is a console desktop management system backed by **Entity Framew
 ├── Extensions/                     # Extension methods (e.g., PackageStatusExtensions)
 ├── Models/                         # Domain entities and Models/Enums/
 ├── Services/                       # Business logic, search, and reporting service components
-├── docs/                           # Project documentation (architecture, database, changelog)
+├── .docs/                          # Project documentation (architecture, database, changelog)
 │   ├── README.md
 │   ├── architecture.md
 │   ├── database.md
@@ -43,13 +43,13 @@ The application is a console desktop management system backed by **Entity Framew
 
 ## Documentation & Specifications
 
-### Project Documentation (`docs/`)
+### Project Documentation (`.docs/`)
 
-Detailed project documentation is maintained in [`docs/`](./docs/README.md):
+Detailed project documentation is maintained in [`.docs/`](./.docs/README.md):
 
-- [Architecture & Design Decisions](./docs/architecture.md) — Layering, domain model, parcel inheritance, lifecycle state machine, and error handling
-- [Database & EF Core Setup](./docs/database.md) — ER schema, Fluent API configuration, SQLite setup, and EF Core migration commands
-- [Changelog & Summary of Changes](./docs/changelog.md) — Summary of environment setup and repository changes
+- [Architecture & Design Decisions](./.docs/architecture.md) — Layering, domain model, parcel inheritance, lifecycle state machine, and error handling
+- [Database & EF Core Setup](./.docs/database.md) — ER schema, Fluent API configuration, SQLite setup, and EF Core migration commands
+- [Changelog & Summary of Changes](./.docs/changelog.md) — Summary of environment setup and repository changes
 
 ### Specifications (`specification/md-format/`)
 
