@@ -19,6 +19,7 @@ internal class Program
         var customerMenu = new CustomerMenu(customerService);
         var packageMenu = new PackageMenu(customerService, packageService);
         var searchMenu = new SearchMenu(customerService, searchService);
+        var reportMenu = new ReportMenu(reportService);
 
         ConsoleHelper.RunMenu(
             "Csomagküldő szolgáltatás kezelő rendszere",
@@ -28,14 +29,8 @@ internal class Program
                 new MenuOption("3", "Csomag feldolgozása", packageMenu.ProcessPackage),
                 new MenuOption("4", "Csomag nyomkövetése", packageMenu.TrackPackage),
                 new MenuOption("5", "Csomagok keresése", searchMenu.Show),
-                new MenuOption("6", "Riportok", () => ShowNotImplemented())
+                new MenuOption("6", "Riportok", reportMenu.Show)
             ],
             exitLabel: "Kilépés");
-    }
-
-    private static void ShowNotImplemented()
-    {
-        // TODO: Itt hívd meg a későbbi funkciókért felelős saját komponenseket.
-        Console.WriteLine("Ez a funkció még nincs megvalósítva.");
     }
 }

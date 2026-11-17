@@ -2,6 +2,17 @@
 
 This document tracks the setup and incremental changes made to the repository.
 
+## 2026-11-17 — Reports & Analytics (`6. Riportok`)
+
+- **Reporting Queries (`Services/ReportService.cs`)**:
+  - Implemented all 6 EF Core / LINQ reports from Section 10: `GetPackageCountsByStatus`, `GetPackageTypeStatistics`, `GetTopActiveSenders`, `GetDeliveryFailureReasonStats`, `GetPeriodDispatchReport`, and `GetActiveSpecialHandlingPackages`.
+  - Executed `GroupBy`, `Where`, `OrderBy`/`OrderByDescending`, `Take`, `Count`, `Sum`, and `Average` directly against SQLite, while handling empty-set aggregates and ensuring all 3 package types / all 3 delivery failure reasons appear even at `0` count.
+- **Console UI & Wiring (`UI/ReportMenu.cs`, `Program.cs`)**:
+  - Created `UI/ReportMenu.cs` using `ConsoleHelper.RunMenu` and `ConsoleHelper.ReadDate`.
+  - Wired option `"6"` to `reportMenu.Show` and removed the `ShowNotImplemented()` placeholder from `Program.cs`.
+- **Documentation**:
+  - Added [.docs/package-reports.md](./package-reports.md) and updated [.docs/README.md](./README.md), [.docs/architecture.md](./architecture.md), and root `README.md`.
+
 ## 2026-11-17 — Parcel Processing, Tracking & Search (`3.`, `4.`, `5.`)
 
 - **Lifecycle & Tracking (`Services/PackageService.cs`, `Extensions/DeliveryFailureReasonExtensions.cs`)**:
