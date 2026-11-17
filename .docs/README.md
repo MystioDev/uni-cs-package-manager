@@ -8,6 +8,8 @@ Documentation for **uni-cs-package-manager** (*Csomagküldő szolgáltatás keze
 - [Database & EF Core Setup](./database.md) — Entity schema, Fluent API mappings, SQLite configuration, and `dotnet-ef` migration workflow
 - [Customer Management (`1. Ügyfelek kezelése`)](./customer-management.md) — Submenu operations, `CustomerService` validation rules, and UI separation
 - [Parcel Dispatch (`2. Új csomag feladása`)](./package-dispatch.md) — Package types, tracking number generation, and dispatch validation rules
+- [Parcel Processing & Tracking (`3. Csomag feldolgozása` & `4. Csomag nyomkövetése`)](./package-lifecycle-and-tracking.md) — Lifecycle state machine, delivery failure handling, and chronological tracking history
+- [Parcel Search (`5. Csomagok keresése`)](./package-search.md) — Six EF Core/LINQ search queries and date-range validation
 - [Changelog & Summary of Changes](./changelog.md) — Summary of repository setup, environment scaffolding, and current implementation status
 
 ## Related Course Specifications

@@ -18,15 +18,16 @@ internal class Program
 
         var customerMenu = new CustomerMenu(customerService);
         var packageMenu = new PackageMenu(customerService, packageService);
+        var searchMenu = new SearchMenu(customerService, searchService);
 
         ConsoleHelper.RunMenu(
             "Csomagküldő szolgáltatás kezelő rendszere",
             [
                 new MenuOption("1", "Ügyfelek kezelése", customerMenu.Show),
                 new MenuOption("2", "Új csomag feladása", packageMenu.DispatchNewPackage),
-                new MenuOption("3", "Csomag feldolgozása", () => ShowNotImplemented()),
-                new MenuOption("4", "Csomag nyomkövetése", () => ShowNotImplemented()),
-                new MenuOption("5", "Csomagok keresése", () => ShowNotImplemented()),
+                new MenuOption("3", "Csomag feldolgozása", packageMenu.ProcessPackage),
+                new MenuOption("4", "Csomag nyomkövetése", packageMenu.TrackPackage),
+                new MenuOption("5", "Csomagok keresése", searchMenu.Show),
                 new MenuOption("6", "Riportok", () => ShowNotImplemented())
             ],
             exitLabel: "Kilépés");

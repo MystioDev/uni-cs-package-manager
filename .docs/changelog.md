@@ -2,6 +2,21 @@
 
 This document tracks the setup and incremental changes made to the repository.
 
+## 2026-11-17 — Parcel Processing, Tracking & Search (`3.`, `4.`, `5.`)
+
+- **Lifecycle & Tracking (`Services/PackageService.cs`, `Extensions/DeliveryFailureReasonExtensions.cs`)**:
+  - Implemented `GetAllPackages`, `GetPackageForProcessing`, `GetPackageWithTrackingHistory`, `GetFailedDeliveryCount`, `GetAvailableNextStatuses`, `TransitionStatus`, and `RecordFailedDelivery`.
+  - Enforced the `AllowedTransitions` state machine, terminal-state protection (`Delivered`, `Returned`), `OutForDelivery`-only delivery result recording, fixed `DeliveryFailureReason` selection, and the maximum of 3 `DeliveryFailed` attempts (computed from `TrackingHistory` via LINQ), updating `Package.Status` and appending `TrackingEntry` atomically.
+  - Added `DeliveryFailureReasonExtensions.ToHungarianLabel()`.
+- **Search Queries (`Services/SearchService.cs`)**:
+  - Implemented all 6 specification searches using EF Core and LINQ: `FindByTrackingNumber`, `SearchBySender`, `SearchByRecipient`, `SearchByStatus`, `SearchByPackageType` (TPH `OfType<T>()`), and `SearchByDateRange` (validating `startDate <= endDate` and sorting ascending by `CreatedAt`).
+- **Console UI & Wiring (`UI/`, `Program.cs`)**:
+  - Added `ConsoleHelper.ReadDate` and `ConsoleHelper.PrintPackageDetails` (supporting type-specific fields and oldest-first chronological tracking history).
+  - Added `PackageMenu.ProcessPackage`, `PackageMenu.TrackPackage`, and type-specific creation summary output in `UI/PackageMenu.cs`.
+  - Created `UI/SearchMenu.cs` and wired menu options `"3"`, `"4"`, and `"5"` in `Program.cs`.
+- **Documentation**:
+  - Added [.docs/package-lifecycle-and-tracking.md](./package-lifecycle-and-tracking.md) and [.docs/package-search.md](./package-search.md), and updated [.docs/README.md](./README.md), [.docs/architecture.md](./architecture.md), and root `README.md`.
+
 ## 2026-11-17 — Parcel Dispatch (`2. Új csomag feladása`)
 
 - **Business Logic & Persistence (`Services/PackageService.cs`)**:

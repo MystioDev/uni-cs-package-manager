@@ -218,6 +218,208 @@ public class PackageMenu
         }
     }
 
+    public void ProcessPackage()
+    {
+        Console.WriteLine();
+        Console.WriteLine("--- Csomag feldolgozása ---");
+
+        IReadOnlyList<Package> packages = _packageService.GetAllPackages();
+        if (packages.Count == 0)
+        {
+            Console.WriteLine("Nincs még rögzített csomag a rendszerben.");
+            return;
+        }
+
+        Console.WriteLine("Rögzített csomagok:");
+        ConsoleHelper.PrintPackages(packages, "Nincs még rögzített csomag a rendszerben.");
+        Console.WriteLine();
+
+        string? trackingNumber = ConsoleHelper.ReadString("Feldolgozandó csomag nyomkövetési azonosítója: ");
+        if (trackingNumber is null) return;
+
+        try
+        {
+            Package package = _packageService.GetPackageForProcessing(trackingNumber);
+            IReadOnlyList<PackageStatus> availableStatuses = _packageService.GetAvailableNextStatuses(package);
+            int failedAttempts = PackageService.GetFailedDeliveryCount(package);
+
+            Console.WriteLine();
+            Console.WriteLine(
+                $"Kiválasztott csomag: {package.TrackingNumber} | Jelenlegi állapot: {package.Status} ({package.Status.ToHungarianLabel()})");
+
+            if (failedAttempts > 0)
+            {
+                Console.WriteLine(
+                    $"Korábbi sikertelen kézbesítések száma: {failedAttempts} / {PackageService.MaxDeliveryAttempts}");
+            }
+
+            if (availableStatuses.Count == 0)
+            {
+                Console.WriteLine(
+                    $"A csomag már végállapotban van ({package.Status} – {package.Status.ToHungarianLabel()}), további állapotváltás nem lehetséges.");
+                return;
+            }
+
+            PackageStatus? chosenStatus = PromptNextStatus(package.Status, availableStatuses);
+            if (chosenStatus is null)
+            {
+                return;
+            }
+
+            if (chosenStatus.Value == PackageStatus.DeliveryFailed)
+            {
+                DeliveryFailureReason? reason = PromptFailureReason();
+                if (reason is null) return;
+
+                string? note = ConsoleHelper.ReadString("Megjegyzés (opcionális, Enter = nincs): ");
+                if (note is null) return;
+
+                TrackingEntry entry = _packageService.RecordFailedDelivery(package.TrackingNumber, reason.Value, note);
+                int totalFailures = PackageService.GetFailedDeliveryCount(package);
+
+                Console.WriteLine();
+                Console.WriteLine(
+                    $"Sikertelen kézbesítés rögzítve ({entry.Timestamp:yyyy.MM.dd. HH:mm}): " +
+                    $"{reason.Value} ({reason.Value.ToHungarianLabel()}).");
+                Console.WriteLine(
+                    $"Sikertelen kísérletek száma: {totalFailures} / {PackageService.MaxDeliveryAttempts}.");
+
+                if (totalFailures >= PackageService.MaxDeliveryAttempts)
+                {
+                    Console.WriteLine(
+                        "Elérte a maximális sikertelen kézbesítési számot; a csomag a továbbiakban csak visszaküldhető.");
+                }
+            }
+            else
+            {
+                string? note = ConsoleHelper.ReadString("Megjegyzés (opcionális, Enter = nincs): ");
+                if (note is null) return;
+
+                TrackingEntry entry = _packageService.TransitionStatus(package.TrackingNumber, chosenStatus.Value, note);
+                Console.WriteLine();
+                Console.WriteLine(
+                    $"Állapot sikeresen frissítve ({entry.Timestamp:yyyy.MM.dd. HH:mm}): " +
+                    $"{entry.Status} ({entry.Status.ToHungarianLabel()}).");
+            }
+        }
+        catch (BusinessRuleException ex)
+        {
+            Console.WriteLine($"Üzleti hiba: {ex.Message}");
+        }
+    }
+
+    public void TrackPackage()
+    {
+        Console.WriteLine();
+        Console.WriteLine("--- Csomag nyomkövetése ---");
+
+        string? trackingNumber = ConsoleHelper.ReadString("Nyomkövetési azonosító: ");
+        if (trackingNumber is null) return;
+
+        try
+        {
+            Package package = _packageService.GetPackageWithTrackingHistory(trackingNumber);
+            ConsoleHelper.PrintPackageDetails(package, includeTrackingHistory: true);
+        }
+        catch (BusinessRuleException ex)
+        {
+            Console.WriteLine($"Üzleti hiba: {ex.Message}");
+        }
+    }
+
+    private static PackageStatus? PromptNextStatus(
+        PackageStatus currentStatus,
+        IReadOnlyList<PackageStatus> availableStatuses)
+    {
+        while (true)
+        {
+            Console.WriteLine();
+            Console.WriteLine("Elérhető következő műveletek:");
+            for (int i = 0; i < availableStatuses.Count; i++)
+            {
+                Console.WriteLine($"{i + 1}. {GetActionLabel(currentStatus, availableStatuses[i])}");
+            }
+
+            Console.WriteLine("0. Mégse");
+            Console.WriteLine();
+
+            string? choice = ConsoleHelper.ReadString("Választás: ");
+            if (choice is null)
+            {
+                return null;
+            }
+
+            string trimmed = choice.Trim();
+            if (trimmed == "0")
+            {
+                return null;
+            }
+
+            if (int.TryParse(trimmed, out int index) && index >= 1 && index <= availableStatuses.Count)
+            {
+                return availableStatuses[index - 1];
+            }
+
+            Console.WriteLine("Érvénytelen választás.");
+        }
+    }
+
+    private static DeliveryFailureReason? PromptFailureReason()
+    {
+        DeliveryFailureReason[] reasons =
+        [
+            DeliveryFailureReason.RecipientNotAvailable,
+            DeliveryFailureReason.AddressNotFound,
+            DeliveryFailureReason.RecipientRefused
+        ];
+
+        while (true)
+        {
+            Console.WriteLine();
+            Console.WriteLine("Sikertelenség oka:");
+            for (int i = 0; i < reasons.Length; i++)
+            {
+                Console.WriteLine($"{i + 1}. {reasons[i]} ({reasons[i].ToHungarianLabel()})");
+            }
+
+            Console.WriteLine("0. Mégse");
+            Console.WriteLine();
+
+            string? choice = ConsoleHelper.ReadString("Választás: ");
+            if (choice is null)
+            {
+                return null;
+            }
+
+            string trimmed = choice.Trim();
+            if (trimmed == "0")
+            {
+                return null;
+            }
+
+            if (int.TryParse(trimmed, out int index) && index >= 1 && index <= reasons.Length)
+            {
+                return reasons[index - 1];
+            }
+
+            Console.WriteLine("Érvénytelen választás.");
+        }
+    }
+
+    private static string GetActionLabel(PackageStatus currentStatus, PackageStatus targetStatus) =>
+        (currentStatus, targetStatus) switch
+        {
+            (PackageStatus.Registered, PackageStatus.Accepted) => "Átvétel rögzítése (Accepted)",
+            (PackageStatus.Accepted, PackageStatus.AtDepot) => "Elosztóközpontba érkezés rögzítése (AtDepot)",
+            (PackageStatus.AtDepot, PackageStatus.OutForDelivery) => "Kiszállítás megkezdése (OutForDelivery)",
+            (PackageStatus.OutForDelivery, PackageStatus.Delivered) => "Sikeres kézbesítés rögzítése (Delivered)",
+            (PackageStatus.OutForDelivery, PackageStatus.DeliveryFailed) => "Sikertelen kézbesítés rögzítése (DeliveryFailed)",
+            (PackageStatus.DeliveryFailed, PackageStatus.OutForDelivery) => "Új kézbesítési kísérlet indítása (OutForDelivery)",
+            (PackageStatus.DeliveryFailed, PackageStatus.Returning) => "Visszaküldés indítása (Returning)",
+            (PackageStatus.Returning, PackageStatus.Returned) => "Visszaérkezés rögzítése (Returned)",
+            _ => $"{targetStatus} ({targetStatus.ToHungarianLabel()})"
+        };
+
     private static void PrintCreatedPackage(Package package)
     {
         Console.WriteLine();
@@ -225,6 +427,20 @@ public class PackageMenu
         Console.WriteLine($"Nyomkövetési azonosító: {package.TrackingNumber}");
         Console.WriteLine($"Típus:                  {package.PackageTypeLabel}");
         Console.WriteLine($"Tömeg:                  {package.WeightKg:0.##} kg");
+
+        switch (package)
+        {
+            case FragilePackage fragile:
+                Console.WriteLine($"Törékenység:            {fragile.FragilityLevel}");
+                Console.WriteLine($"Kezelési utasítás:      {fragile.HandlingInstructions}");
+                break;
+            case RefrigeratedPackage refrigerated:
+                Console.WriteLine(
+                    $"Tárolási hőmérséklet:   {refrigerated.MinTemperatureCelsius:+0.##;-0.##;0} °C .. " +
+                    $"{refrigerated.MaxTemperatureCelsius:+0.##;-0.##;0} °C");
+                break;
+        }
+
         Console.WriteLine($"Kézbesítési cím:        {package.DeliveryAddress}");
         Console.WriteLine($"Állapot:                {package.Status} ({package.Status.ToHungarianLabel()})");
         Console.WriteLine($"Feladás időpontja:      {package.CreatedAt:yyyy.MM.dd. HH:mm}");

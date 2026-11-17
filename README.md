@@ -19,16 +19,18 @@ The application is a console desktop management system backed by **Entity Framew
 ├── .config/                        # Local dotnet tool manifest (dotnet-ef)
 ├── Data/                           # EF Core AppDbContext, DatabaseInitializer, and Migrations/
 ├── Exceptions/                     # Domain/business rule exceptions
-├── Extensions/                     # Extension methods (e.g., PackageStatusExtensions)
+├── Extensions/                     # Extension methods (PackageStatusExtensions, DeliveryFailureReasonExtensions)
 ├── Models/                         # Domain entities and Models/Enums/
 ├── Services/                       # Business logic, search, and reporting service components
-├── UI/                             # Console menus and input/output helpers (CustomerMenu, PackageMenu, ConsoleHelper)
+├── UI/                             # Console menus and input/output helpers (CustomerMenu, PackageMenu, SearchMenu, ConsoleHelper)
 ├── .docs/                          # Project documentation (architecture, database, features, changelog)
 │   ├── README.md
 │   ├── architecture.md
 │   ├── customer-management.md
 │   ├── database.md
 │   ├── package-dispatch.md
+│   ├── package-lifecycle-and-tracking.md
+│   ├── package-search.md
 │   └── changelog.md
 ├── specification/                  # Original assignment PDFs
 │   ├── 01_beadando_specifikacio.pdf
@@ -53,6 +55,8 @@ Detailed project documentation is maintained in [`.docs/`](./.docs/README.md):
 - [Database & EF Core Setup](./.docs/database.md) — ER schema, Fluent API configuration, SQLite setup, and EF Core migration commands
 - [Customer Management (`1. Ügyfelek kezelése`)](./.docs/customer-management.md) — Customer submenu operations, validation rules, and UI separation
 - [Parcel Dispatch (`2. Új csomag feladása`)](./.docs/package-dispatch.md) — Package types, tracking number generation, and dispatch validation rules
+- [Parcel Processing & Tracking (`3. Csomag feldolgozása` & `4. Csomag nyomkövetése`)](./.docs/package-lifecycle-and-tracking.md) — Lifecycle state machine, delivery failure handling, and tracking history
+- [Parcel Search (`5. Csomagok keresése`)](./.docs/package-search.md) — Six EF Core/LINQ search queries and date-range validation
 - [Changelog & Summary of Changes](./.docs/changelog.md) — Summary of environment setup and repository changes
 
 ### Specifications (`specification/md-format/`)

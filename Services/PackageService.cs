@@ -2,6 +2,7 @@ using System.Globalization;
 using Microsoft.EntityFrameworkCore;
 using uni_cs_package_manager.Data;
 using uni_cs_package_manager.Exceptions;
+using uni_cs_package_manager.Extensions;
 using uni_cs_package_manager.Models;
 using uni_cs_package_manager.Models.Enums;
 
@@ -33,6 +34,169 @@ public class PackageService
 
     public static IReadOnlyCollection<PackageStatus> GetAllowedNextStatuses(PackageStatus currentStatus) =>
         AllowedTransitions.TryGetValue(currentStatus, out var next) ? next : [];
+
+    public IReadOnlyList<Package> GetAllPackages() =>
+        _dbContext.Packages
+            .AsNoTracking()
+            .Include(p => p.Sender)
+            .Include(p => p.Recipient)
+            .OrderByDescending(p => p.CreatedAt)
+            .ThenByDescending(p => p.Id)
+            .ToList();
+
+    public Package GetPackageWithTrackingHistory(string trackingNumber)
+    {
+        string normalized = NormalizeTrackingNumber(trackingNumber);
+
+        return _dbContext.Packages
+                   .AsNoTracking()
+                   .Include(p => p.Sender)
+                   .Include(p => p.Recipient)
+                   .Include(p => p.TrackingHistory.OrderBy(t => t.Timestamp).ThenBy(t => t.Id))
+                   .FirstOrDefault(p => p.TrackingNumber == normalized)
+               ?? throw new BusinessRuleException(
+                   $"Nem található csomag a megadott nyomkövetési azonosítóval ({normalized}).");
+    }
+
+    public Package GetPackageForProcessing(string trackingNumber)
+    {
+        string normalized = NormalizeTrackingNumber(trackingNumber);
+
+        return _dbContext.Packages
+                   .Include(p => p.Sender)
+                   .Include(p => p.Recipient)
+                   .Include(p => p.TrackingHistory.OrderBy(t => t.Timestamp).ThenBy(t => t.Id))
+                   .FirstOrDefault(p => p.TrackingNumber == normalized)
+               ?? throw new BusinessRuleException(
+                   $"Nem található csomag a megadott nyomkövetési azonosítóval ({normalized}).");
+    }
+
+    public static int GetFailedDeliveryCount(Package package) =>
+        package.TrackingHistory.Count(e => e.Status == PackageStatus.DeliveryFailed);
+
+    public IReadOnlyList<PackageStatus> GetAvailableNextStatuses(Package package)
+    {
+        if (package.Status.IsTerminal())
+        {
+            return [];
+        }
+
+        var candidates = GetAllowedNextStatuses(package.Status);
+        if (package.Status == PackageStatus.DeliveryFailed &&
+            GetFailedDeliveryCount(package) >= MaxDeliveryAttempts)
+        {
+            return candidates
+                .Where(s => s != PackageStatus.OutForDelivery)
+                .ToList();
+        }
+
+        return candidates.ToList();
+    }
+
+    public TrackingEntry TransitionStatus(string trackingNumber, PackageStatus targetStatus, string? note = null)
+    {
+        if (targetStatus == PackageStatus.DeliveryFailed)
+        {
+            throw new BusinessRuleException(
+                "Sikertelen kézbesítés rögzítéséhez válassz egy kézbesítési sikertelenségi okot.");
+        }
+
+        Package package = GetPackageForProcessing(trackingNumber);
+        return ExecuteTransition(package, targetStatus, note, failureReason: null);
+    }
+
+    public TrackingEntry RecordFailedDelivery(
+        string trackingNumber,
+        DeliveryFailureReason reason,
+        string? note = null)
+    {
+        if (!Enum.IsDefined(reason))
+        {
+            throw new BusinessRuleException("Érvénytelen kézbesítési sikertelenségi ok.");
+        }
+
+        Package package = GetPackageForProcessing(trackingNumber);
+        return ExecuteTransition(package, PackageStatus.DeliveryFailed, note, reason);
+    }
+
+    private TrackingEntry ExecuteTransition(
+        Package package,
+        PackageStatus targetStatus,
+        string? note,
+        DeliveryFailureReason? failureReason)
+    {
+        if (package.Status.IsTerminal())
+        {
+            throw new BusinessRuleException(
+                $"A végállapotban lévő csomag ({package.Status} – {package.Status.ToHungarianLabel()}) állapota már nem módosítható.");
+        }
+
+        if (!AllowedTransitions.TryGetValue(package.Status, out var allowedNext) ||
+            !allowedNext.Contains(targetStatus))
+        {
+            throw new BusinessRuleException(
+                $"Az állapotváltás nem engedélyezett: {package.Status} -> {targetStatus}.");
+        }
+
+        int failedAttempts = GetFailedDeliveryCount(package);
+
+        if (targetStatus == PackageStatus.DeliveryFailed)
+        {
+            if (package.Status != PackageStatus.OutForDelivery)
+            {
+                throw new BusinessRuleException(
+                    "Sikertelen kézbesítés csak OutForDelivery állapotú csomagnál rögzíthető.");
+            }
+
+            if (failureReason is null || !Enum.IsDefined(failureReason.Value))
+            {
+                throw new BusinessRuleException("Sikertelen kézbesítés esetén kötelező megadni a sikertelenség okát.");
+            }
+
+            if (failedAttempts >= MaxDeliveryAttempts)
+            {
+                throw new BusinessRuleException(
+                    $"Egy csomaghoz legfeljebb {MaxDeliveryAttempts} sikertelen kézbesítési kísérlet tartozhat.");
+            }
+        }
+
+        if (package.Status == PackageStatus.DeliveryFailed &&
+            targetStatus == PackageStatus.OutForDelivery &&
+            failedAttempts >= MaxDeliveryAttempts)
+        {
+            throw new BusinessRuleException(
+                $"A {MaxDeliveryAttempts}. sikertelen kézbesítés után újabb kísérlet nem indítható; a csomagot vissza kell küldeni.");
+        }
+
+        string? normalizedNote = string.IsNullOrWhiteSpace(note) ? null : note.Trim();
+        DateTime timestamp = DateTime.Now;
+
+        var entry = new TrackingEntry
+        {
+            PackageId = package.Id,
+            Status = targetStatus,
+            Timestamp = timestamp,
+            Note = normalizedNote,
+            FailureReason = targetStatus == PackageStatus.DeliveryFailed ? failureReason : null
+        };
+
+        package.Status = targetStatus;
+        package.TrackingHistory.Add(entry);
+        _dbContext.SaveChanges();
+
+        return entry;
+    }
+
+    private static string NormalizeTrackingNumber(string? trackingNumber)
+    {
+        string normalized = trackingNumber?.Trim().ToUpperInvariant() ?? string.Empty;
+        if (string.IsNullOrWhiteSpace(normalized))
+        {
+            throw new BusinessRuleException("A nyomkövetési azonosító megadása kötelező.");
+        }
+
+        return normalized;
+    }
 
     public void ValidateParticipants(int senderId, int recipientId)
     {
