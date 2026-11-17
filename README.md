@@ -22,9 +22,11 @@ The application is a console desktop management system backed by **Entity Framew
 ├── Extensions/                     # Extension methods (e.g., PackageStatusExtensions)
 ├── Models/                         # Domain entities and Models/Enums/
 ├── Services/                       # Business logic, search, and reporting service components
-├── .docs/                          # Project documentation (architecture, database, changelog)
+├── UI/                             # Console menus and input/output helpers (CustomerMenu, ConsoleHelper)
+├── .docs/                          # Project documentation (architecture, database, features, changelog)
 │   ├── README.md
 │   ├── architecture.md
+│   ├── customer-management.md
 │   ├── database.md
 │   └── changelog.md
 ├── specification/                  # Original assignment PDFs
@@ -48,6 +50,7 @@ Detailed project documentation is maintained in [`.docs/`](./.docs/README.md):
 
 - [Architecture & Design Decisions](./.docs/architecture.md) — Layering, domain model, parcel inheritance, lifecycle state machine, and error handling
 - [Database & EF Core Setup](./.docs/database.md) — ER schema, Fluent API configuration, SQLite setup, and EF Core migration commands
+- [Customer Management (`1. Ügyfelek kezelése`)](./.docs/customer-management.md) — Customer submenu operations, validation rules, and UI separation
 - [Changelog & Summary of Changes](./.docs/changelog.md) — Summary of environment setup and repository changes
 
 ### Specifications (`specification/md-format/`)

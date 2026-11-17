@@ -1,5 +1,6 @@
 using uni_cs_package_manager.Data;
 using uni_cs_package_manager.Services;
+using uni_cs_package_manager.UI;
 
 namespace uni_cs_package_manager;
 
@@ -15,70 +16,24 @@ internal class Program
         var searchService = new SearchService(dbContext);
         var reportService = new ReportService(dbContext);
 
-        bool running = true;
+        var customerMenu = new CustomerMenu(customerService);
 
-        while (running)
-        {
-            Console.WriteLine();
-            Console.WriteLine("Csomagküldő szolgáltatás kezelő rendszere");
-            Console.WriteLine();
-            Console.WriteLine("1. Ügyfelek kezelése");
-            Console.WriteLine("2. Új csomag feladása");
-            Console.WriteLine("3. Csomag feldolgozása");
-            Console.WriteLine("4. Csomag nyomkövetése");
-            Console.WriteLine("5. Csomagok keresése");
-            Console.WriteLine("6. Riportok");
-            Console.WriteLine("0. Kilépés");
-            Console.WriteLine();
+        ConsoleHelper.RunMenu(
+            "Csomagküldő szolgáltatás kezelő rendszere",
+            [
+                new MenuOption("1", "Ügyfelek kezelése", customerMenu.Show),
+                new MenuOption("2", "Új csomag feladása", () => ShowNotImplemented()),
+                new MenuOption("3", "Csomag feldolgozása", () => ShowNotImplemented()),
+                new MenuOption("4", "Csomag nyomkövetése", () => ShowNotImplemented()),
+                new MenuOption("5", "Csomagok keresése", () => ShowNotImplemented()),
+                new MenuOption("6", "Riportok", () => ShowNotImplemented())
+            ],
+            exitLabel: "Kilépés");
+    }
 
-            Console.Write("Választás: ");
-            string? choice = Console.ReadLine();
-
-            if (choice is null)
-            {
-                break;
-            }
-
-            switch (choice)
-            {
-                case "1":
-                    // TODO: Itt hívd meg az ügyfelek kezeléséért felelős saját komponensedet.
-                    Console.WriteLine("Ez a funkció még nincs megvalósítva.");
-                    break;
-
-                case "2":
-                    // TODO: Itt hívd meg az új csomag feladásáért felelős saját komponensedet.
-                    Console.WriteLine("Ez a funkció még nincs megvalósítva.");
-                    break;
-
-                case "3":
-                    // TODO: Itt hívd meg a csomag feldolgozásáért és állapotkezeléséért felelős saját komponensedet.
-                    Console.WriteLine("Ez a funkció még nincs megvalósítva.");
-                    break;
-
-                case "4":
-                    // TODO: Itt hívd meg a csomag nyomkövetéséért felelős saját komponensedet.
-                    Console.WriteLine("Ez a funkció még nincs megvalósítva.");
-                    break;
-
-                case "5":
-                    // TODO: Itt hívd meg a csomagkeresésekért felelős saját komponensedet.
-                    Console.WriteLine("Ez a funkció még nincs megvalósítva.");
-                    break;
-
-                case "6":
-                    // TODO: Itt hívd meg a riportok elkészítéséért felelős saját komponensedet.
-                    Console.WriteLine("Ez a funkció még nincs megvalósítva.");
-                    break;
-
-                case "0":
-                    running = false;
-                    break;
-
-                default:
-                    Console.WriteLine("Érvénytelen választás.");
-                    break;
-            }
-        }
+    private static void ShowNotImplemented()
+    {
+        // TODO: Itt hívd meg a későbbi funkciókért felelős saját komponenseket.
+        Console.WriteLine("Ez a funkció még nincs megvalósítva.");
     }
 }

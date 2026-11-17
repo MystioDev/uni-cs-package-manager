@@ -16,4 +16,8 @@
       <PackageReference Include="Microsoft.EntityFrameworkCore.Sqlite" Version="10.0.15" />
     </ItemGroup>
 
+    <ItemGroup>
+      <Content Include="bin\Debug\net10.0\packages.db" />
+    </ItemGroup>
+
 </Project>

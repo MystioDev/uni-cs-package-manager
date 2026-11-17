@@ -2,6 +2,19 @@
 
 This document tracks the setup and incremental changes made to the repository.
 
+## 2026-11-17 — Customer Management (`1. Ügyfelek kezelése`)
+
+- **Business Logic & Persistence (`Services/CustomerService.cs`)**:
+  - Implemented `CreateCustomer`, `GetAllCustomers`, `GetCustomerById`, `GetCustomerDetails` (with `CustomerDetails` record and EF Core package count projection), `UpdateCustomer`, `GetSentPackages`, and `GetReceivedPackages`.
+  - Added shared `ValidateAndNormalize` helper enforcing non-empty `Name`, `Email`, `PhoneNumber`, and the `@` email format rule via `BusinessRuleException`.
+- **Console UI Layer (`UI/`)**:
+  - Added `UI/ConsoleHelper.cs` with shared menu navigation (`RunMenu`, `MenuOption`), safe integer parsing (`ReadInt`), string prompting (`ReadString`), and reusable package list rendering (`PrintPackages`).
+  - Added `UI/CustomerMenu.cs` implementing all 6 customer management submenu operations with `BusinessRuleException` handling and keep-existing-value support when updating customers.
+- **Entry Point (`Program.cs`)**:
+  - Wired `CustomerMenu` and main menu navigation via `ConsoleHelper.RunMenu`.
+- **Documentation**:
+  - Added [.docs/customer-management.md](./customer-management.md) and updated [.docs/README.md](./README.md), [.docs/architecture.md](./architecture.md), and root `README.md`.
+
 ## 2026-11-16 — Documentation & Environment Setup
 
 ### 1. Project Documentation (`.docs/`)
