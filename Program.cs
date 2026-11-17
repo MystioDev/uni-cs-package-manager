@@ -17,12 +17,13 @@ internal class Program
         var reportService = new ReportService(dbContext);
 
         var customerMenu = new CustomerMenu(customerService);
+        var packageMenu = new PackageMenu(customerService, packageService);
 
         ConsoleHelper.RunMenu(
             "Csomagküldő szolgáltatás kezelő rendszere",
             [
                 new MenuOption("1", "Ügyfelek kezelése", customerMenu.Show),
-                new MenuOption("2", "Új csomag feladása", () => ShowNotImplemented()),
+                new MenuOption("2", "Új csomag feladása", packageMenu.DispatchNewPackage),
                 new MenuOption("3", "Csomag feldolgozása", () => ShowNotImplemented()),
                 new MenuOption("4", "Csomag nyomkövetése", () => ShowNotImplemented()),
                 new MenuOption("5", "Csomagok keresése", () => ShowNotImplemented()),

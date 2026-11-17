@@ -9,7 +9,7 @@ The codebase separates user interaction from domain models, business logic, and 
 | Folder / File | Responsibility |
 | --- | --- |
 | `Program.cs` | Console entry point, main menu loop, service/UI wiring, startup DB initialization |
-| `UI/` | Console menus and input/output helpers (`CustomerMenu`, `ConsoleHelper`) |
+| `UI/` | Console menus and input/output helpers (`CustomerMenu`, `PackageMenu`, `ConsoleHelper`) |
 | `Models/` | Domain entities (`Customer`, `Package`, `NormalPackage`, `FragilePackage`, `RefrigeratedPackage`, `DeliveryAddress`, `TrackingEntry`) and `Models/Enums/` |
 | `Services/` | Business logic & query/report components (`CustomerService`, `PackageService`, `SearchService`, `ReportService`) |
 | `Data/` | EF Core `AppDbContext`, Fluent API configuration, `DatabaseInitializer`, and `Data/Migrations/` |

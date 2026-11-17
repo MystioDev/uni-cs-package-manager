@@ -75,6 +75,28 @@ public static class ConsoleHelper
         }
     }
 
+    public static double? ReadDouble(string prompt)
+    {
+        while (true)
+        {
+            Console.Write(prompt);
+            string? input = Console.ReadLine();
+            if (input is null)
+            {
+                return null;
+            }
+
+            string normalized = input.Trim().Replace(',', '.');
+            if (double.TryParse(normalized, NumberStyles.Float, CultureInfo.InvariantCulture, out double value) &&
+                !double.IsNaN(value) && !double.IsInfinity(value))
+            {
+                return value;
+            }
+
+            Console.WriteLine("Hibás bevitel: kérlek, érvényes számot adj meg.");
+        }
+    }
+
     public static void PrintPackages(IReadOnlyCollection<Package> packages, string emptyMessage)
     {
         if (packages.Count == 0)

@@ -2,6 +2,20 @@
 
 This document tracks the setup and incremental changes made to the repository.
 
+## 2026-11-17 — Parcel Dispatch (`2. Új csomag feladása`)
+
+- **Business Logic & Persistence (`Services/PackageService.cs`)**:
+  - Implemented `ValidateParticipants`, `CreateNormalPackage`, `CreateFragilePackage`, and `CreateRefrigeratedPackage` backed by a unified `RegisterPackage` workflow.
+  - Enforced specification rules: distinct existing sender and recipient, required address fields (`PostalCode`, `City`, `StreetName`, `StreetType`, `HouseNumber`) + optional `AdditionalInfo`, positive weight within type limits (`30 kg` normal, `10 kg` fragile, `20 kg` refrigerated), `FragilityLevel` + non-empty `HandlingInstructions` for fragile parcels, and `[-30, +20] °C` (`min < max`) range for refrigerated parcels.
+  - Added unique `PKG-YYYY-XXXXX` tracking number generation, `PackageStatus.Registered` initialization, and automatic creation of the initial `TrackingEntry`.
+- **Domain Model (`Models/DeliveryAddress.cs`)**:
+  - Added `ToString()` formatting helper for displaying parcel delivery addresses.
+- **Console UI & Wiring (`UI/`, `Program.cs`)**:
+  - Added `ConsoleHelper.ReadDouble` (supporting both `.` and `,` decimal inputs with invalid-input re-prompting).
+  - Added `UI/PackageMenu.cs` (`DispatchNewPackage`) and wired it to main menu option `"2"` in `Program.cs`.
+- **Documentation**:
+  - Added [.docs/package-dispatch.md](./package-dispatch.md) and updated [.docs/README.md](./README.md), [.docs/architecture.md](./architecture.md), and root `README.md`.
+
 ## 2026-11-17 — Customer Management (`1. Ügyfelek kezelése`)
 
 - **Business Logic & Persistence (`Services/CustomerService.cs`)**:

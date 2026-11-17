@@ -7,6 +7,7 @@ Documentation for **uni-cs-package-manager** (*Csomagküldő szolgáltatás keze
 - [Architecture & Design Decisions](./architecture.md) — Layering, domain model, parcel inheritance, lifecycle state machine, and error handling
 - [Database & EF Core Setup](./database.md) — Entity schema, Fluent API mappings, SQLite configuration, and `dotnet-ef` migration workflow
 - [Customer Management (`1. Ügyfelek kezelése`)](./customer-management.md) — Submenu operations, `CustomerService` validation rules, and UI separation
+- [Parcel Dispatch (`2. Új csomag feladása`)](./package-dispatch.md) — Package types, tracking number generation, and dispatch validation rules
 - [Changelog & Summary of Changes](./changelog.md) — Summary of repository setup, environment scaffolding, and current implementation status
 
 ## Related Course Specifications
