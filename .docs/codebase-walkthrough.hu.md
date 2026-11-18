@@ -59,12 +59,13 @@ A [`Program.Main`](../Program.cs) négy lépésben indítja el és köti össze 
 - **`Package.cs`** (`abstract`)
   - Minden csomagtípus közös tulajdonságai: `Id`, `TrackingNumber`, `SenderId` + `Sender`, `RecipientId` + `Recipient`, `DeliveryAddress`, `WeightKg` (`double`), `CreatedAt`, `Status` (alapértelmezetten `PackageStatus.Registered`), valamint a `TrackingHistory` kollekció.
   - Az `abstract string PackageTypeLabel { get; }` tulajdonság adja meg a magyar típusnevet (`"Normál"`, `"Törékeny"`, `"Hűtést igénylő"`).
+  - A `virtual string? SpecialDetails => null;` polimorf tulajdonság a típusspecifikus adatok egységes szöveges megjelenítésére szolgál (csak getter, ezért az EF Core nem képezi le oszlopként).
 - **`NormalPackage.cs`** (`: Package`)
-  - `MaxWeightKg = 30.0` és `PackageTypeLabel => "Normál"`. Nem tartalmaz extra mezőket.
+  - `MaxWeightKg = 30.0` és `PackageTypeLabel => "Normál"`. Nem tartalmaz extra mezőket (`SpecialDetails` marad `null`).
 - **`FragilePackage.cs`** (`: Package`)
-  - `MaxWeightKg = 10.0`, `FragilityLevel`, `HandlingInstructions` és `PackageTypeLabel => "Törékeny"`.
+  - `MaxWeightKg = 10.0`, `FragilityLevel`, `HandlingInstructions`, `PackageTypeLabel => "Törékeny"`, valamint felüldefiniálja a `SpecialDetails` tulajdonságot (`"Törékenység: ... | Kezelési utasítás: ..."`).
 - **`RefrigeratedPackage.cs`** (`: Package`)
-  - `MaxWeightKg = 20.0`, `MinAllowedTemperatureCelsius = -30.0`, `MaxAllowedTemperatureCelsius = 20.0`, `MinTemperatureCelsius`, `MaxTemperatureCelsius` és `PackageTypeLabel => "Hűtést igénylő"`.
+  - `MaxWeightKg = 20.0`, `MinAllowedTemperatureCelsius = -30.0`, `MaxAllowedTemperatureCelsius = 20.0`, `MinTemperatureCelsius`, `MaxTemperatureCelsius`, `PackageTypeLabel => "Hűtést igénylő"`, valamint felüldefiniálja a `SpecialDetails` tulajdonságot (`"Tárolási hőmérséklet: ... °C .. ... °C"`).
   - A `WeightKg` és a hőmérsékleti mezők `double` (SQLite `REAL`) típusúak, hogy az EF Core közvetlenül SQL-re tudja fordítani a `Sum`, `Average` és `OrderBy` műveleteket (amit az SQLite `decimal` → `TEXT` esetén nem tudna megtenni).
 - **`TrackingEntry.cs`**
   - Egyetlen időrendi állapotváltozást ír le: `Id`, `PackageId` + `Package`, `Status`, `Timestamp`, opcionális `Note`, opcionális `FailureReason`.
@@ -150,7 +151,7 @@ A specifikáció 9. fejezetében előírt hat keresést valósítja meg EF Core 
 - **`FindByTrackingNumber`**: Normalizált nyomkövetési azonosító alapján ad vissza `Package?` találatot (vagy `null`-t, ha nem található).
 - **`SearchBySender` / `SearchByRecipient`**: Ellenőrzi az ügyfél létezését, majd `CreatedAt` szerint csökkenő sorrendben listázza a csomagokat.
 - **`SearchByStatus`**: Érvényesíti a `PackageStatus` enumot, majd az adott állapotú csomagokat adja vissza.
-- **`SearchByPackageType(PackageTypeFilter)`**: Az EF Core TPH öröklésre építő `.OfType<NormalPackage>()`, `.OfType<FragilePackage>()` és `.OfType<RefrigeratedPackage>()` lekérdezéseket használja.
+- **`SearchByPackageType<TPackage>()`**: Az EF Core TPH öröklésre építő `.OfType<TPackage>()` (`NormalPackage`, `FragilePackage`, `RefrigeratedPackage`) lekérdezést használja, `CreatedAt` szerint csökkenő sorrendben.
 - **`SearchByDateRange(startDate, endDate)`**: Ellenőrzi, hogy `startDate.Date <= endDate.Date` (különben `BusinessRuleException`-t dob), szűri a `[from, endDate.Date.AddDays(1))` intervallumot (így a záró nap teljes egésze benne van), és `CreatedAt` szerint **növekvő** sorrendben adja vissza a találatokat.
 
 ### 6.4. `ReportService.cs`
@@ -171,16 +172,15 @@ A specifikáció 10. fejezetében szereplő hat SQLite-alapú EF Core / LINQ rip
 Összefogja a menükezelést, a biztonságos adatbekérést és a megjelenítést:
 
 - **`RunMenu`**: Megjeleníti a számozott menüpontokat és a `"0. {exitLabel}"` kilépést, `EOF` (`null`) esetén tisztán kilép, hibás választásnál figyelmeztet és újrakérdez.
-- **`TrySelectOption<T>`**: Közös számozott választóciklus, amelyet a csomagtípus, törékenységi szint, következő állapot, sikertelenségi ok és keresési szűrők bekérése is használ.
+- **`TrySelectOption<T>` és `SelectOption`**: Közös számozott választóciklus a csomagtípus, törékenységi szint, következő állapot, sikertelenségi ok és keresési szűrők bekéréséhez (a `SelectOption` 1-alapú sorszámot vagy `null`-t ad vissza).
 - **`SelectCustomerId` és `PrintCustomerList`**: Ügyféllistázás üreslista-kezeléssel és biztonságos `ReadInt` bekéréssel.
 - **`ReadString`, `ReadInt`, `ReadDouble`, `ReadDate`**: Biztonságos beolvasók (`EOF` esetén `null`-t adnak vissza, hibás szám vagy dátum esetén figyelmeztetéssel újrakérdeznek; a `ReadDouble` a `.` és `,` tizedeselválasztót is elfogadja és tiltja a `NaN`/`Infinity` értékeket).
-- **`FormatSpecialDetails` és `PrintTypeSpecificDetails`**: Egységes segédfüggvények a törékeny és hűtött csomagok speciális adatainak megjelenítéséhez.
-- **`PrintPackages` és `PrintPackageDetails`**: Egysoros csomaglistázás, valamint részletes csomag- és időrendi nyomkövetési nézet (legrégebbi bejegyzéssel elöl).
+- **`PrintPackages` és `PrintPackageDetails`**: Egysoros csomaglistázás, valamint egységes részletes csomagnézet (opcionális címsorral, a `Package.SpecialDetails` polimorf megjelenítésével és opcionális, legrégebbi bejegyzéssel induló nyomkövetéssel).
 
 ### 7.2. Funkciómenük
 - **`CustomerMenu.cs`** (`"1"`): Az ügyfélkezelés 6 művelete (rögzítés, listázás, részletek, módosítás üres Enter esetén a régi érték megtartásával, feladott csomagok, címzett csomagok).
 - **`PackageMenu.cs`**:
-  - `DispatchNewPackage()` (`"2"`): Legalább 2 ügyfél ellenőrzése, feladó/címzett kiválasztása és korai validációja, kézbesítési cím bekérése, csomagtípus és tömeg bekérése, speciális adatok bekérése, majd mentés és visszaigazolás.
+  - `DispatchNewPackage()` (`"2"`): Legalább 2 ügyfél ellenőrzése, feladó/címzett kiválasztása és korai validációja, kézbesítési cím bekérése, csomagtípus választása a `SelectPackageType` segédfüggvénnyel, tömeg bekérése, majd létrehozás a `CreatePackageByChoice` segítségével (szükség esetén a törékeny/hűtött adatok bekérésével) és visszaigazolás.
   - `ProcessPackage()` (`"3"`): Csomaglistázás, csomag betöltése nyomkövetési azonosító alapján, csak az aktuális állapotból elérhető következő műveletek felajánlása, sikertelenség esetén fix ok kiválasztása, opcionális megjegyzés és állapotváltás.
   - `TrackPackage()` (`"4"`): Nyomkövetési azonosító bekérése, majd a teljes alapadat-, speciális adat- és időrendi nyomkövetési lista kiírása.
 - **`SearchMenu.cs`** (`"5"`): A 6 keresési almenüpont futtatása a `SearchService` hívásával.

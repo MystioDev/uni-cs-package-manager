@@ -10,4 +10,6 @@ public class FragilePackage : Package
     public string HandlingInstructions { get; set; } = string.Empty;
 
     public override string PackageTypeLabel => "Törékeny";
+    public override string SpecialDetails =>
+        $"Törékenység: { FragilityLevel } | Kezelési utasítás: { HandlingInstructions }";
 }

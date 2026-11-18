@@ -22,4 +22,5 @@ public abstract class Package
     public ICollection<TrackingEntry> TrackingHistory { get; set; } = new List<TrackingEntry>();
 
     public abstract string PackageTypeLabel { get; }
+    public virtual string? SpecialDetails => null;
 }

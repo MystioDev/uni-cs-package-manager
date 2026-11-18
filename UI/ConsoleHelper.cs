@@ -10,7 +10,7 @@ public static class ConsoleHelper
 {
     public static void RunMenu(string title, IReadOnlyList<MenuOption> options, string exitLabel = "Vissza")
     {
-        var actionsByKey = options.ToDictionary(o => o.Key, o => o.Action);
+        var actionsByKey = options.ToDictionary(option => option.Key, option => option.Action);
 
         while (true)
         {
@@ -94,6 +94,14 @@ public static class ConsoleHelper
 
             Console.WriteLine("Érvénytelen választás.");
         }
+    }
+
+    public static int? SelectOption(string title, IReadOnlyList<string> labels, bool allowCancel = true)
+    {
+        var options = labels.Select((label, index) => (label, index + 1)).ToList();
+        return TrySelectOption(title, options, out int selectedIndex, allowCancel)
+            ? selectedIndex
+            : null;
     }
 
     public static int? SelectCustomerId(IReadOnlyList<Customer> customers, string prompt)
@@ -194,32 +202,6 @@ public static class ConsoleHelper
         }
     }
 
-    public static string? FormatSpecialDetails(Package package) => package switch
-    {
-        FragilePackage fragile =>
-            $"Törékenység: {fragile.FragilityLevel} | Kezelési utasítás: {fragile.HandlingInstructions}",
-        RefrigeratedPackage refrigerated =>
-            $"Tárolási hőmérséklet: {refrigerated.MinTemperatureCelsius:+0.##;-0.##;0} °C .. " +
-            $"{refrigerated.MaxTemperatureCelsius:+0.##;-0.##;0} °C",
-        _ => null
-    };
-
-    public static void PrintTypeSpecificDetails(Package package)
-    {
-        switch (package)
-        {
-            case FragilePackage fragile:
-                Console.WriteLine($"Törékenység:       {fragile.FragilityLevel}");
-                Console.WriteLine($"Kezelési utasítás: {fragile.HandlingInstructions}");
-                break;
-            case RefrigeratedPackage refrigerated:
-                Console.WriteLine(
-                    $"Tárolási tartomány: {refrigerated.MinTemperatureCelsius:+0.##;-0.##;0} °C .. " +
-                    $"{refrigerated.MaxTemperatureCelsius:+0.##;-0.##;0} °C");
-                break;
-        }
-    }
-
     public static void PrintPackages(IReadOnlyCollection<Package> packages, string emptyMessage)
     {
         if (packages.Count == 0)
@@ -238,16 +220,33 @@ public static class ConsoleHelper
         }
     }
 
-    public static void PrintPackageDetails(Package package, bool includeTrackingHistory = false)
+    public static void PrintPackageDetails(Package package, string? title = null, bool includeTrackingHistory = false)
     {
         Console.WriteLine();
+        if (!string.IsNullOrWhiteSpace(title))
+        {
+            Console.WriteLine(title);
+        }
+
         Console.WriteLine($"Csomag:            {package.TrackingNumber}");
         Console.WriteLine($"Típus:             {package.PackageTypeLabel}");
-        Console.WriteLine($"Feladó:            {package.Sender.Name} (#{package.SenderId})");
-        Console.WriteLine($"Címzett:           {package.Recipient.Name} (#{package.RecipientId})");
+        if (package.Sender is not null)
+        {
+            Console.WriteLine($"Feladó:            {package.Sender.Name} (#{package.SenderId})");
+        }
+
+        if (package.Recipient is not null)
+        {
+            Console.WriteLine($"Címzett:           {package.Recipient.Name} (#{package.RecipientId})");
+        }
+
         Console.WriteLine($"Kézbesítési cím:   {package.DeliveryAddress}");
         Console.WriteLine($"Tömeg:             {package.WeightKg:0.##} kg");
-        PrintTypeSpecificDetails(package);
+        if (package.SpecialDetails is not null)
+        {
+            Console.WriteLine($"Speciális adatok:  {package.SpecialDetails}");
+        }
+
         Console.WriteLine($"Feladás időpontja: {package.CreatedAt:yyyy.MM.dd. HH:mm}");
         Console.WriteLine($"Aktuális állapot:  {package.Status} ({package.Status.ToHungarianLabel()})");
 

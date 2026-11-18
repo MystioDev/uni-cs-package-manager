@@ -6,13 +6,6 @@ using uni_cs_package_manager.Models.Enums;
 
 namespace uni_cs_package_manager.Services;
 
-public enum PackageTypeFilter
-{
-    Normal = 1,
-    Fragile = 2,
-    Refrigerated = 3
-}
-
 public class SearchService
 {
     private readonly AppDbContext _dbContext;
@@ -73,24 +66,15 @@ public class SearchService
             .ToList();
     }
 
-    public IReadOnlyList<Package> SearchByPackageType(PackageTypeFilter packageType)
-    {
-        IQueryable<Package> typedQuery = packageType switch
-        {
-            PackageTypeFilter.Normal => _dbContext.Packages.OfType<NormalPackage>(),
-            PackageTypeFilter.Fragile => _dbContext.Packages.OfType<FragilePackage>(),
-            PackageTypeFilter.Refrigerated => _dbContext.Packages.OfType<RefrigeratedPackage>(),
-            _ => throw new BusinessRuleException("Érvénytelen csomagtípus.")
-        };
-
-        return typedQuery
+    public IReadOnlyList<Package> SearchByPackageType<TPackage>() where TPackage : Package =>
+        _dbContext.Packages
+            .OfType<TPackage>()
             .AsNoTracking()
             .Include(p => p.Sender)
             .Include(p => p.Recipient)
             .OrderByDescending(p => p.CreatedAt)
             .ThenByDescending(p => p.Id)
             .ToList();
-    }
 
     public IReadOnlyList<Package> SearchByDateRange(DateTime startDate, DateTime endDate)
     {

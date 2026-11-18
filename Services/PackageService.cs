@@ -1,4 +1,3 @@
-using System.Globalization;
 using Microsoft.EntityFrameworkCore;
 using uni_cs_package_manager.Data;
 using uni_cs_package_manager.Exceptions;
@@ -140,12 +139,6 @@ public class PackageService
 
         if (targetStatus == PackageStatus.DeliveryFailed)
         {
-            if (package.Status != PackageStatus.OutForDelivery)
-            {
-                throw new BusinessRuleException(
-                    "Sikertelen kézbesítés csak OutForDelivery állapotú csomagnál rögzíthető.");
-            }
-
             if (failureReason is null || !Enum.IsDefined(failureReason.Value))
             {
                 throw new BusinessRuleException("Sikertelen kézbesítés esetén kötelező megadni a sikertelenség okát.");
@@ -271,19 +264,17 @@ public class PackageService
             throw new BusinessRuleException("A hőmérsékleti értékeknek érvényes számoknak kell lenniük.");
         }
 
-        if (minTemperatureCelsius < RefrigeratedPackage.MinAllowedTemperatureCelsius ||
-            maxTemperatureCelsius > RefrigeratedPackage.MaxAllowedTemperatureCelsius ||
-            minTemperatureCelsius > RefrigeratedPackage.MaxAllowedTemperatureCelsius ||
-            maxTemperatureCelsius < RefrigeratedPackage.MinAllowedTemperatureCelsius)
-        {
-            throw new BusinessRuleException(
-                $"A tárolási hőmérséklet csak {RefrigeratedPackage.MinAllowedTemperatureCelsius:+0;-0;0} °C és " +
-                $"{RefrigeratedPackage.MaxAllowedTemperatureCelsius:+0;-0;0} °C között lehet.");
-        }
-
         if (minTemperatureCelsius >= maxTemperatureCelsius)
         {
             throw new BusinessRuleException("A minimális tárolási hőmérsékletnek kisebbnek kell lennie a maximálisnál.");
+        }
+
+        if (minTemperatureCelsius < RefrigeratedPackage.MinAllowedTemperatureCelsius ||
+            maxTemperatureCelsius > RefrigeratedPackage.MaxAllowedTemperatureCelsius)
+        {
+            throw new BusinessRuleException(
+                $"A tárolási hőmérséklet csak {RefrigeratedPackage.MinAllowedTemperatureCelsius:0} °C és " +
+                $"{RefrigeratedPackage.MaxAllowedTemperatureCelsius:0} °C között lehet.");
         }
 
         var package = new RefrigeratedPackage
@@ -389,10 +380,7 @@ public class PackageService
             .Where(p => p.TrackingNumber.StartsWith(prefix))
             .Select(p => p.TrackingNumber)
             .AsEnumerable()
-            .Select(tn =>
-                int.TryParse(tn.AsSpan(prefix.Length), NumberStyles.None, CultureInfo.InvariantCulture, out int n)
-                    ? n
-                    : 0)
+            .Select(tn => int.TryParse(tn[prefix.Length..], out int n) ? n : 0)
             .DefaultIfEmpty(0)
             .Max();
 

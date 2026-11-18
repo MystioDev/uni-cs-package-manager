@@ -59,12 +59,13 @@ flowchart LR
 - **`Package.cs`** (`abstract`)
   - Shared fields across all parcel types: `Id`, `TrackingNumber`, `SenderId` + `Sender`, `RecipientId` + `Recipient`, `DeliveryAddress`, `WeightKg` (`double`), `CreatedAt`, `Status` (defaults to `PackageStatus.Registered`), and `TrackingHistory`.
   - `abstract string PackageTypeLabel { get; }` provides the Hungarian display name (`"Normál"`, `"Törékeny"`, `"Hűtést igénylő"`).
+  - `virtual string? SpecialDetails => null;` provides a polymorphic summary string for parcel-type-specific attributes (ignored by EF Core because it has no setter).
 - **`NormalPackage.cs`** (`: Package`)
-  - Defines `MaxWeightKg = 30.0` and `PackageTypeLabel => "Normál"`. Adds no extra columns.
+  - Defines `MaxWeightKg = 30.0` and `PackageTypeLabel => "Normál"`. Adds no extra columns (`SpecialDetails` remains `null`).
 - **`FragilePackage.cs`** (`: Package`)
-  - Defines `MaxWeightKg = 10.0`, `FragilityLevel`, `HandlingInstructions`, and `PackageTypeLabel => "Törékeny"`.
+  - Defines `MaxWeightKg = 10.0`, `FragilityLevel`, `HandlingInstructions`, `PackageTypeLabel => "Törékeny"`, and overrides `SpecialDetails` (`"Törékenység: ... | Kezelési utasítás: ..."`).
 - **`RefrigeratedPackage.cs`** (`: Package`)
-  - Defines `MaxWeightKg = 20.0`, `MinAllowedTemperatureCelsius = -30.0`, `MaxAllowedTemperatureCelsius = 20.0`, `MinTemperatureCelsius`, `MaxTemperatureCelsius`, and `PackageTypeLabel => "Hűtést igénylő"`.
+  - Defines `MaxWeightKg = 20.0`, `MinAllowedTemperatureCelsius = -30.0`, `MaxAllowedTemperatureCelsius = 20.0`, `MinTemperatureCelsius`, `MaxTemperatureCelsius`, `PackageTypeLabel => "Hűtést igénylő"`, and overrides `SpecialDetails` (`"Tárolási hőmérséklet: ... °C .. ... °C"`).
   - `WeightKg` and temperature fields use `double` (SQLite `REAL`) so EF Core can translate `Sum`, `Average`, and `OrderBy` directly into SQLite SQL (which SQLite cannot do natively on `decimal` stored as `TEXT`).
 - **`TrackingEntry.cs`**
   - Represents a single chronological status change: `Id`, `PackageId` + `Package`, `Status`, `Timestamp`, optional `Note`, and optional `FailureReason`.
@@ -150,7 +151,7 @@ Implements the 6 search queries from specification §9 (all `AsNoTracking()` wit
 - **`FindByTrackingNumber`**: Validates non-empty tracking number, normalizes to uppercase, returns matching `Package?` (or `null` so the UI prints "not found").
 - **`SearchBySender` / `SearchByRecipient`**: Checks `EnsureCustomerExists`, filters by `SenderId` / `RecipientId`, orders by `CreatedAt` descending.
 - **`SearchByStatus`**: Validates `Enum.IsDefined(status)`, filters by `Status`, orders by `CreatedAt` descending.
-- **`SearchByPackageType(PackageTypeFilter)`**: Uses EF Core TPH `.OfType<NormalPackage>()`, `.OfType<FragilePackage>()`, or `.OfType<RefrigeratedPackage>()`, ordered by `CreatedAt` descending.
+- **`SearchByPackageType<TPackage>()`**: Uses EF Core TPH `.OfType<TPackage>()` (`NormalPackage`, `FragilePackage`, or `RefrigeratedPackage`), ordered by `CreatedAt` descending.
 - **`SearchByDateRange(startDate, endDate)`**: Validates `startDate.Date <= endDate.Date` (else throws `BusinessRuleException`), filters `[from, endDate.Date.AddDays(1))` to include the whole end day, and orders by `CreatedAt` **ascending**.
 
 ### 6.4. `ReportService.cs`
@@ -171,16 +172,15 @@ Implements all 6 SQLite-backed EF Core / LINQ aggregations from specification §
 Centralizes all menu navigation, safe input parsing, and display formatting:
 
 - **`RunMenu`**: Renders numbered options + `"0. {exitLabel}"`, reads input cleanly, exits on `"0"` or `EOF` (`null`), and prints `"Érvénytelen választás."` on unknown keys without throwing.
-- **`TrySelectOption<T>`**: Shared numbered-choice loop used for package types, fragility levels, next lifecycle actions, failure reasons, search statuses, and search types.
+- **`TrySelectOption<T>` & `SelectOption`**: Shared numbered-choice loop used for package types, fragility levels, next lifecycle actions, failure reasons, search statuses, and search types (`SelectOption` returns the 1-based choice index or `null`).
 - **`SelectCustomerId` & `PrintCustomerList`**: Checks empty customer list, prints `[Id] Name`, and calls `ReadInt`.
 - **`ReadString`, `ReadInt`, `ReadDouble`, `ReadDate`**: Safe input readers that return `null` on `EOF` and loop with Hungarian error messages on invalid integers, decimals (accepting both `.` and `,`, rejecting `NaN`/`Infinity`), or dates (`yyyy-MM-dd`, `yyyy.MM.dd`, `yyyy/MM/dd`).
-- **`FormatSpecialDetails` & `PrintTypeSpecificDetails`**: Single shared switch rendering fragility level + handling instructions for `FragilePackage` and temperature range for `RefrigeratedPackage`.
-- **`PrintPackages` & `PrintPackageDetails`**: Shared single-line summary list formatter and full detail + chronological `TrackingHistory` (oldest first) renderer.
+- **`PrintPackages` & `PrintPackageDetails`**: Shared single-line summary list formatter and unified full detail renderer (`title` optional, `SpecialDetails` printed when non-null, and optional chronological `TrackingHistory` ordered oldest first).
 
 ### 7.2. Feature Menus
 - **`CustomerMenu.cs`**: Implements submenu `"1"` (create, list, details, update keeping existing field values on empty `Enter`, sent packages, received packages) catching `BusinessRuleException`.
 - **`PackageMenu.cs`**:
-  - `DispatchNewPackage()` (`"2"`): Checks `< 2` customers, prompts sender/recipient IDs + validates participants early, prompts address, selects package type via `TrySelectOption`, reads weight via `ReadDouble`, reads fragile/refrigerated extras, calls `PackageService`, and prints summary.
+  - `DispatchNewPackage()` (`"2"`): Checks `< 2` customers, prompts sender/recipient IDs + validates participants early, prompts address, chooses package type via `SelectPackageType`, reads weight via `ReadDouble`, dispatches via `CreatePackageByChoice` (prompting fragile/refrigerated extras as needed), and prints summary.
   - `ProcessPackage()` (`"3"`): Lists parcels, loads selected parcel by tracking ID, shows only valid next actions via `GetAvailableNextStatuses`, prompts failure reason when `DeliveryFailed` is chosen, reads optional note, executes transition, and prints feedback (including the 3-failure warning).
   - `TrackPackage()` (`"4"`): Prompts tracking ID and prints full details + oldest-first timeline via `ConsoleHelper.PrintPackageDetails(..., includeTrackingHistory: true)`.
 - **`SearchMenu.cs`**: Implements submenu `"5"` exposing all 6 search modes and delegating each directly to `SearchService`.
@@ -192,7 +192,7 @@ Centralizes all menu navigation, safe input parsing, and display formatting:
 
 1. **Dispatching a Fragile Parcel (`2` → `PackageMenu.DispatchNewPackage`)**:
    - `PackageMenu` checks `customers.Count >= 2` and calls `PackageService.ValidateParticipants(senderId, recipientId)`.
-   - After reading `DeliveryAddress`, `PackageTypeFilter.Fragile`, weight, `FragilityLevel`, and `HandlingInstructions`, `PackageService.CreateFragilePackage` validates enum & instructions, then `RegisterPackage` normalizes/copies the address, checks `0 < weight <= 10`, queries SQLite for the highest `PKG-2026-` suffix, assigns `PKG-2026-00011`, sets `Status = Registered`, adds the initial `TrackingEntry`, and saves atomically.
+   - After reading `DeliveryAddress`, selecting the fragile dispatch option, weight, `FragilityLevel`, and `HandlingInstructions`, `PackageService.CreateFragilePackage` validates enum & instructions, then `RegisterPackage` normalizes/copies the address, checks `0 < weight <= 10`, queries SQLite for the highest `PKG-2026-` suffix, assigns `PKG-2026-00011`, sets `Status = Registered`, adds the initial `TrackingEntry`, and saves atomically.
 2. **Third Failed Delivery (`3` → `PackageMenu.ProcessPackage`)**:
    - `PackageService.RecordFailedDelivery` verifies `Status == OutForDelivery`, `Enum.IsDefined(reason)`, and `failedAttempts < 3`.
    - It appends the 3rd `DeliveryFailed` `TrackingEntry` with the selected `DeliveryFailureReason` and updates `Package.Status = DeliveryFailed`.

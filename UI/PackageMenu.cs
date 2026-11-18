@@ -50,39 +50,21 @@ public class PackageMenu
         DeliveryAddress? address = PromptDeliveryAddress();
         if (address is null) return;
 
-        if (!ConsoleHelper.TrySelectOption(
-                "Csomag típusa:",
-                [
-                    ($"Normál csomag (max. {NormalPackage.MaxWeightKg:0.##} kg)", PackageTypeFilter.Normal),
-                    ($"Törékeny csomag (max. {FragilePackage.MaxWeightKg:0.##} kg)", PackageTypeFilter.Fragile),
-                    ($"Hűtést igénylő csomag (max. {RefrigeratedPackage.MaxWeightKg:0.##} kg)", PackageTypeFilter.Refrigerated)
-                ],
-                out PackageTypeFilter packageType))
-        {
-            return;
-        }
+        int? packageTypeChoice = SelectPackageType();
+        if (packageTypeChoice is null) return;
 
         double? weightKg = ConsoleHelper.ReadDouble("Csomag tömege (kg): ");
         if (weightKg is null) return;
 
         try
         {
-            Package created = packageType switch
-            {
-                PackageTypeFilter.Normal => _packageService.CreateNormalPackage(
-                    senderId.Value, recipientId.Value, address, weightKg.Value),
-                PackageTypeFilter.Fragile => DispatchFragilePackage(
-                    senderId.Value, recipientId.Value, address, weightKg.Value),
-                PackageTypeFilter.Refrigerated => DispatchRefrigeratedPackage(
-                    senderId.Value, recipientId.Value, address, weightKg.Value),
-                _ => throw new BusinessRuleException("Érvénytelen csomagtípus.")
-            };
+            Package? created = CreatePackageByChoice(
+                packageTypeChoice.Value, senderId.Value, recipientId.Value, address, weightKg.Value);
 
-            PrintCreatedPackage(created);
-        }
-        catch (OperationCanceledException)
-        {
-            // Clean exit on EOF while reading nested inputs.
+            if (created is not null)
+            {
+                ConsoleHelper.PrintPackageDetails(created, title: "Csomag sikeresen feladva!");
+            }
         }
         catch (BusinessRuleException ex)
         {
@@ -243,7 +225,41 @@ public class PackageMenu
         };
     }
 
-    private FragilePackage DispatchFragilePackage(
+    private static int? SelectPackageType() =>
+        ConsoleHelper.SelectOption(
+            "Csomag típusa:",
+            [
+                $"Normál csomag (max. {NormalPackage.MaxWeightKg:0.##} kg)",
+                $"Törékeny csomag (max. {FragilePackage.MaxWeightKg:0.##} kg)",
+                $"Hűtést igénylő csomag (max. {RefrigeratedPackage.MaxWeightKg:0.##} kg)"
+            ]);
+
+    private Package? CreatePackageByChoice(
+        int choice,
+        int senderId,
+        int recipientId,
+        DeliveryAddress address,
+        double weightKg)
+    {
+        if (choice == 1)
+        {
+            return _packageService.CreateNormalPackage(senderId, recipientId, address, weightKg);
+        }
+
+        if (choice == 2)
+        {
+            return DispatchFragilePackage(senderId, recipientId, address, weightKg);
+        }
+
+        if (choice == 3)
+        {
+            return DispatchRefrigeratedPackage(senderId, recipientId, address, weightKg);
+        }
+
+        return null;
+    }
+
+    private FragilePackage? DispatchFragilePackage(
         int senderId,
         int recipientId,
         DeliveryAddress address,
@@ -255,34 +271,43 @@ public class PackageMenu
 
         if (!ConsoleHelper.TrySelectOption("Törékenység szintje:", levels, out FragilityLevel fragilityLevel, allowCancel: false))
         {
-            throw new OperationCanceledException();
+            return null;
         }
 
-        string instructions = ConsoleHelper.ReadString("Kezelési utasítás: ")
-            ?? throw new OperationCanceledException();
+        string? instructions = ConsoleHelper.ReadString("Kezelési utasítás: ");
+        if (instructions is null)
+        {
+            return null;
+        }
 
         return _packageService.CreateFragilePackage(
             senderId, recipientId, address, weightKg, fragilityLevel, instructions);
     }
 
-    private RefrigeratedPackage DispatchRefrigeratedPackage(
+    private RefrigeratedPackage? DispatchRefrigeratedPackage(
         int senderId,
         int recipientId,
         DeliveryAddress address,
         double weightKg)
     {
-        double minTemp = ConsoleHelper.ReadDouble(
-            $"Minimális tárolási hőmérséklet (°C, {RefrigeratedPackage.MinAllowedTemperatureCelsius:+0;-0;0} és " +
-            $"{RefrigeratedPackage.MaxAllowedTemperatureCelsius:+0;-0;0} között): ")
-            ?? throw new OperationCanceledException();
+        string rangeText =
+            $"{RefrigeratedPackage.MinAllowedTemperatureCelsius:0} °C és " +
+            $"{RefrigeratedPackage.MaxAllowedTemperatureCelsius:0} °C között";
 
-        double maxTemp = ConsoleHelper.ReadDouble(
-            $"Maximális tárolási hőmérséklet (°C, {RefrigeratedPackage.MinAllowedTemperatureCelsius:+0;-0;0} és " +
-            $"{RefrigeratedPackage.MaxAllowedTemperatureCelsius:+0;-0;0} között): ")
-            ?? throw new OperationCanceledException();
+        double? minTemp = ConsoleHelper.ReadDouble($"Minimális tárolási hőmérséklet ({rangeText}): ");
+        if (minTemp is null)
+        {
+            return null;
+        }
+
+        double? maxTemp = ConsoleHelper.ReadDouble($"Maximális tárolási hőmérséklet ({rangeText}): ");
+        if (maxTemp is null)
+        {
+            return null;
+        }
 
         return _packageService.CreateRefrigeratedPackage(
-            senderId, recipientId, address, weightKg, minTemp, maxTemp);
+            senderId, recipientId, address, weightKg, minTemp.Value, maxTemp.Value);
     }
 
     private static string GetActionLabel(PackageStatus currentStatus, PackageStatus targetStatus) =>
@@ -298,17 +323,4 @@ public class PackageMenu
             (PackageStatus.Returning, PackageStatus.Returned) => "Visszaérkezés rögzítése (Returned)",
             _ => $"{targetStatus} ({targetStatus.ToHungarianLabel()})"
         };
-
-    private static void PrintCreatedPackage(Package package)
-    {
-        Console.WriteLine();
-        Console.WriteLine("Csomag sikeresen feladva!");
-        Console.WriteLine($"Nyomkövetési azonosító: {package.TrackingNumber}");
-        Console.WriteLine($"Típus:                  {package.PackageTypeLabel}");
-        Console.WriteLine($"Tömeg:                  {package.WeightKg:0.##} kg");
-        ConsoleHelper.PrintTypeSpecificDetails(package);
-        Console.WriteLine($"Kézbesítési cím:        {package.DeliveryAddress}");
-        Console.WriteLine($"Állapot:                {package.Status} ({package.Status.ToHungarianLabel()})");
-        Console.WriteLine($"Feladás időpontja:      {package.CreatedAt:yyyy.MM.dd. HH:mm}");
-    }
 }

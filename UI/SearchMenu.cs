@@ -122,38 +122,22 @@ public class SearchMenu
 
     private void SearchByPackageType()
     {
-        (string Label, PackageTypeFilter Value)[] typeOptions =
-        [
-            ("Normál csomag", PackageTypeFilter.Normal),
-            ("Törékeny csomag", PackageTypeFilter.Fragile),
-            ("Hűtést igénylő csomag", PackageTypeFilter.Refrigerated)
-        ];
+        int? choice = ConsoleHelper.SelectOption(
+            "Válassz csomagtípust:",
+            ["Normál csomag", "Törékeny csomag", "Hűtést igénylő csomag"]);
 
-        if (!ConsoleHelper.TrySelectOption("Válassz csomagtípust:", typeOptions, out PackageTypeFilter packageType))
-        {
-            return;
-        }
+        if (choice == 1) PrintPackagesByType<NormalPackage>("Normál csomagok:");
+        else if (choice == 2) PrintPackagesByType<FragilePackage>("Törékeny csomagok:");
+        else if (choice == 3) PrintPackagesByType<RefrigeratedPackage>("Hűtést igénylő csomagok:");
+    }
 
-        try
-        {
-            IReadOnlyList<Package> packages = _searchService.SearchByPackageType(packageType);
+    private void PrintPackagesByType<TPackage>(string header) where TPackage : Package
+    {
+        IReadOnlyList<Package> packages = _searchService.SearchByPackageType<TPackage>();
 
-            string typeLabel = packageType switch
-            {
-                PackageTypeFilter.Normal => "Normál",
-                PackageTypeFilter.Fragile => "Törékeny",
-                PackageTypeFilter.Refrigerated => "Hűtést igénylő",
-                _ => packageType.ToString()
-            };
-
-            Console.WriteLine();
-            Console.WriteLine($"{typeLabel} csomagok:");
-            ConsoleHelper.PrintPackages(packages, "Nincs a megadott típusú csomag a rendszerben.");
-        }
-        catch (BusinessRuleException ex)
-        {
-            Console.WriteLine($"Üzleti hiba: {ex.Message}");
-        }
+        Console.WriteLine();
+        Console.WriteLine(header);
+        ConsoleHelper.PrintPackages(packages, "Nincs a megadott típusú csomag a rendszerben.");
     }
 
     private void SearchByDateRange()

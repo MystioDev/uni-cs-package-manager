@@ -139,14 +139,12 @@ public class ReportMenu
 
         foreach (var package in packages)
         {
-            string specialDetails = ConsoleHelper.FormatSpecialDetails(package) ?? string.Empty;
-
             Console.WriteLine(
                 $"- {package.TrackingNumber} | Típus: {package.PackageTypeLabel} | " +
                 $"Állapot: {package.Status} ({package.Status.ToHungarianLabel()}) | " +
                 $"Feladva: {package.CreatedAt:yyyy.MM.dd. HH:mm} | " +
                 $"Feladó: {package.Sender.Name} | Címzett: {package.Recipient.Name} | " +
-                $"{specialDetails}");
+                $"{package.SpecialDetails}");
         }
     }
 }

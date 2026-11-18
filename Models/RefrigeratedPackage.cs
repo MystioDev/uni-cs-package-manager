@@ -10,4 +10,6 @@ public class RefrigeratedPackage : Package
     public double MaxTemperatureCelsius { get; set; }
 
     public override string PackageTypeLabel => "Hűtést igénylő";
+    public override string SpecialDetails =>
+        $"Tárolási hőmérséklet: {MinTemperatureCelsius:0.##} °C .. {MaxTemperatureCelsius:0.##} °C";
 }
