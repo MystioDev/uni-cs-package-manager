@@ -23,8 +23,10 @@ The application is a console desktop management system backed by **Entity Framew
 ├── Models/                         # Domain entities and Models/Enums/
 ├── Services/                       # Business logic, search, and reporting service components
 ├── UI/                             # Console menus and input/output helpers (CustomerMenu, PackageMenu, SearchMenu, ReportMenu, ConsoleHelper)
-├── .docs/                          # Project documentation (architecture, database, features, changelog)
+├── .docs/                          # Project documentation (architecture, database, features, walkthrough, changelog)
 │   ├── README.md
+│   ├── codebase-walkthrough.md
+│   ├── codebase-walkthrough.hu.md
 │   ├── architecture.md
 │   ├── customer-management.md
 │   ├── database.md
@@ -52,6 +54,7 @@ The application is a console desktop management system backed by **Entity Framew
 
 Detailed project documentation is maintained in [`.docs/`](./.docs/README.md):
 
+- [Complete Codebase Walkthrough (EN)](./.docs/codebase-walkthrough.md) | [Teljes kódbázis-útmutató (HU)](./.docs/codebase-walkthrough.hu.md) — File-by-file and method-by-method explanation of how every component works
 - [Architecture & Design Decisions](./.docs/architecture.md) — Layering, domain model, parcel inheritance, lifecycle state machine, and error handling
 - [Database & EF Core Setup](./.docs/database.md) — ER schema, Fluent API configuration, SQLite setup, and EF Core migration commands
 - [Customer Management (`1. Ügyfelek kezelése`)](./.docs/customer-management.md) — Customer submenu operations, validation rules, and UI separation

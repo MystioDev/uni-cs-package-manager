@@ -4,6 +4,7 @@ Documentation for **uni-cs-package-manager** (*Csomagküldő szolgáltatás keze
 
 ## Contents
 
+- [Complete Codebase Walkthrough (EN)](./codebase-walkthrough.md) | [Teljes kódbázis-útmutató (HU)](./codebase-walkthrough.hu.md) — File-by-file and method-by-method explanation of startup, domain models, EF Core, services, and UI
 - [Architecture & Design Decisions](./architecture.md) — Layering, domain model, parcel inheritance, lifecycle state machine, and error handling
 - [Database & EF Core Setup](./database.md) — Entity schema, Fluent API mappings, SQLite configuration, and `dotnet-ef` migration workflow
 - [Customer Management (`1. Ügyfelek kezelése`)](./customer-management.md) — Submenu operations, `CustomerService` validation rules, and UI separation

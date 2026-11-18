@@ -12,7 +12,7 @@ This document tracks the setup and incremental changes made to the repository.
   - Deduplicated tracking-history queries in `PackageService` via `LoadPackageWithHistory`.
   - Removed the stray `<Content Include="bin\Debug\net10.0\packages.db" />` entry from `uni-cs-package-manager.csproj`.
 - **Documentation**:
-  - Updated [.docs/database.md](./database.md) and [.docs/changelog.md](./changelog.md).
+  - Added [codebase-walkthrough.md](./codebase-walkthrough.md) (EN) and [codebase-walkthrough.hu.md](./codebase-walkthrough.hu.md) (HU) covering every file, class, method, and end-to-end flow in the codebase, and updated [.docs/README.md](./README.md), [.docs/database.md](./database.md), [.docs/changelog.md](./changelog.md), and root `README.md`.
 
 ## 2026-11-17 — Reports & Analytics (`6. Riportok`)
 
