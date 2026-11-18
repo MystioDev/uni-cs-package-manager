@@ -57,7 +57,7 @@ public class SearchMenu
 
     private void SearchBySender()
     {
-        int? customerId = PromptCustomerId("Feladó azonosítója: ");
+        int? customerId = ConsoleHelper.SelectCustomerId(_customerService.GetAllCustomers(), "Feladó azonosítója: ");
         if (customerId is null) return;
 
         try
@@ -77,7 +77,7 @@ public class SearchMenu
 
     private void SearchByRecipient()
     {
-        int? customerId = PromptCustomerId("Címzett azonosítója: ");
+        int? customerId = ConsoleHelper.SelectCustomerId(_customerService.GetAllCustomers(), "Címzett azonosítója: ");
         if (customerId is null) return;
 
         try
@@ -97,15 +97,21 @@ public class SearchMenu
 
     private void SearchByStatus()
     {
-        PackageStatus? status = PromptPackageStatus();
-        if (status is null) return;
+        var statuses = Enum.GetValues<PackageStatus>()
+            .Select(s => ($"{s} ({s.ToHungarianLabel()})", s))
+            .ToList();
+
+        if (!ConsoleHelper.TrySelectOption("Válassz csomagállapotot:", statuses, out PackageStatus status))
+        {
+            return;
+        }
 
         try
         {
-            IReadOnlyList<Package> packages = _searchService.SearchByStatus(status.Value);
+            IReadOnlyList<Package> packages = _searchService.SearchByStatus(status);
 
             Console.WriteLine();
-            Console.WriteLine($"Csomagok '{status.Value} ({status.Value.ToHungarianLabel()})' állapotban:");
+            Console.WriteLine($"Csomagok '{status} ({status.ToHungarianLabel()})' állapotban:");
             ConsoleHelper.PrintPackages(packages, "Nincs a megadott állapotban lévő csomag.");
         }
         catch (BusinessRuleException ex)
@@ -116,19 +122,28 @@ public class SearchMenu
 
     private void SearchByPackageType()
     {
-        PackageTypeFilter? packageType = PromptPackageTypeFilter();
-        if (packageType is null) return;
+        (string Label, PackageTypeFilter Value)[] typeOptions =
+        [
+            ("Normál csomag", PackageTypeFilter.Normal),
+            ("Törékeny csomag", PackageTypeFilter.Fragile),
+            ("Hűtést igénylő csomag", PackageTypeFilter.Refrigerated)
+        ];
+
+        if (!ConsoleHelper.TrySelectOption("Válassz csomagtípust:", typeOptions, out PackageTypeFilter packageType))
+        {
+            return;
+        }
 
         try
         {
-            IReadOnlyList<Package> packages = _searchService.SearchByPackageType(packageType.Value);
+            IReadOnlyList<Package> packages = _searchService.SearchByPackageType(packageType);
 
-            string typeLabel = packageType.Value switch
+            string typeLabel = packageType switch
             {
                 PackageTypeFilter.Normal => "Normál",
                 PackageTypeFilter.Fragile => "Törékeny",
                 PackageTypeFilter.Refrigerated => "Hűtést igénylő",
-                _ => packageType.Value.ToString()
+                _ => packageType.ToString()
             };
 
             Console.WriteLine();
@@ -162,98 +177,6 @@ public class SearchMenu
         catch (BusinessRuleException ex)
         {
             Console.WriteLine($"Üzleti hiba: {ex.Message}");
-        }
-    }
-
-    private int? PromptCustomerId(string prompt)
-    {
-        IReadOnlyList<Customer> customers = _customerService.GetAllCustomers();
-        if (customers.Count == 0)
-        {
-            Console.WriteLine();
-            Console.WriteLine("Nincs még rögzített ügyfél a rendszerben.");
-            return null;
-        }
-
-        Console.WriteLine();
-        Console.WriteLine("Elérhető ügyfelek:");
-        foreach (Customer customer in customers)
-        {
-            Console.WriteLine($"[{customer.Id}] {customer.Name}");
-        }
-
-        return ConsoleHelper.ReadInt(prompt);
-    }
-
-    private static PackageStatus? PromptPackageStatus()
-    {
-        PackageStatus[] statuses = Enum.GetValues<PackageStatus>();
-
-        while (true)
-        {
-            Console.WriteLine();
-            Console.WriteLine("Válassz csomagállapotot:");
-            for (int i = 0; i < statuses.Length; i++)
-            {
-                Console.WriteLine($"{i + 1}. {statuses[i]} ({statuses[i].ToHungarianLabel()})");
-            }
-
-            Console.WriteLine("0. Mégse");
-            Console.WriteLine();
-
-            string? choice = ConsoleHelper.ReadString("Választás: ");
-            if (choice is null)
-            {
-                return null;
-            }
-
-            string trimmed = choice.Trim();
-            if (trimmed == "0")
-            {
-                return null;
-            }
-
-            if (int.TryParse(trimmed, out int index) && index >= 1 && index <= statuses.Length)
-            {
-                return statuses[index - 1];
-            }
-
-            Console.WriteLine("Érvénytelen választás.");
-        }
-    }
-
-    private static PackageTypeFilter? PromptPackageTypeFilter()
-    {
-        while (true)
-        {
-            Console.WriteLine();
-            Console.WriteLine("Válassz csomagtípust:");
-            Console.WriteLine("1. Normál csomag");
-            Console.WriteLine("2. Törékeny csomag");
-            Console.WriteLine("3. Hűtést igénylő csomag");
-            Console.WriteLine("0. Mégse");
-            Console.WriteLine();
-
-            string? choice = ConsoleHelper.ReadString("Választás: ");
-            if (choice is null)
-            {
-                return null;
-            }
-
-            switch (choice.Trim())
-            {
-                case "0":
-                    return null;
-                case "1":
-                    return PackageTypeFilter.Normal;
-                case "2":
-                    return PackageTypeFilter.Fragile;
-                case "3":
-                    return PackageTypeFilter.Refrigerated;
-                default:
-                    Console.WriteLine("Érvénytelen választás.");
-                    break;
-            }
         }
     }
 }

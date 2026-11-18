@@ -167,23 +167,6 @@ public class CustomerMenu
         }
     }
 
-    private int? PromptCustomerId()
-    {
-        IReadOnlyList<Customer> customers = _customerService.GetAllCustomers();
-        if (customers.Count == 0)
-        {
-            Console.WriteLine();
-            Console.WriteLine("Nincs még rögzített ügyfél a rendszerben.");
-            return null;
-        }
-
-        Console.WriteLine();
-        Console.WriteLine("Elérhető ügyfelek:");
-        foreach (Customer customer in customers)
-        {
-            Console.WriteLine($"[{customer.Id}] {customer.Name}");
-        }
-
-        return ConsoleHelper.ReadInt("Ügyfél azonosítója: ");
-    }
+    private int? PromptCustomerId() =>
+        ConsoleHelper.SelectCustomerId(_customerService.GetAllCustomers(), "Ügyfél azonosítója: ");
 }

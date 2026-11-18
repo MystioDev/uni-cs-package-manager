@@ -64,6 +64,7 @@ Configured in `Data/AppDbContext.cs`:
 
 - **Default connection string**: `Data Source=packages.db` (ignored in Git via `.gitignore`).
 - **Automatic startup migration**: `DatabaseInitializer.Initialize()` invokes `context.Database.Migrate()` when the application starts in `Program.cs`, ensuring the SQLite database is created and up to date from EF Core migrations.
+- **Specification test data seeding**: When both `Customers` and `Packages` are empty on first startup, `DatabaseSeeder.SeedIfEmpty(context)` seeds 6 customers and 10 parcels (`PKG-2026-00001` – `PKG-2026-00010`) covering all 3 parcel types, all 8 lifecycle statuses, all 3 delivery failure reasons (including the specification Section 5.3 and Section 7 examples), and multi-month dispatch dates without ever overwriting existing database data.
 - **Local EF Core CLI tool**: `dotnet-ef` (`10.0.15`) is pinned in `.config/dotnet-tools.json`.
 
 ### Useful Commands

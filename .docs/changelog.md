@@ -2,6 +2,18 @@
 
 This document tracks the setup and incremental changes made to the repository.
 
+## 2026-11-18 — Specification Test Data & Codebase Refactoring
+
+- **Specification Test Data (`Data/DatabaseSeeder.cs`, `Data/DatabaseInitializer.cs`)**:
+  - Added `DatabaseSeeder.SeedIfEmpty(context)` invoked after `context.Database.Migrate()` in `DatabaseInitializer.Initialize()` only when the database is empty.
+  - Seeded 6 customers (`Kovács Anna`, `Nagy Péter`, `Szabó Eszter`, `Tóth Gábor`, `Varga Júlia`, `Horváth Bence`) and 10 parcels (`PKG-2026-00001` – `PKG-2026-00010`) covering the Section 7 fragile delivery example, Section 5.3 `+2 °C .. +8 °C` refrigerated example, all 3 parcel types, all 8 lifecycle statuses, all 3 delivery failure reasons (including a 3-failure `Returning` → `Returned` flow), active vs. finished special-handling parcels, and October/November dispatch dates.
+- **Codebase Cleanup & Simplification (`UI/`, `Services/PackageService.cs`, `.csproj`)**:
+  - Added shared `ConsoleHelper.TrySelectOption`, `ConsoleHelper.SelectCustomerId`, `ConsoleHelper.PrintCustomerList`, `ConsoleHelper.FormatSpecialDetails`, and `ConsoleHelper.PrintTypeSpecificDetails`, removing duplicated prompt/formatting loops across `CustomerMenu`, `PackageMenu`, `SearchMenu`, and `ReportMenu`.
+  - Deduplicated tracking-history queries in `PackageService` via `LoadPackageWithHistory`.
+  - Removed the stray `<Content Include="bin\Debug\net10.0\packages.db" />` entry from `uni-cs-package-manager.csproj`.
+- **Documentation**:
+  - Updated [.docs/database.md](./database.md) and [.docs/changelog.md](./changelog.md).
+
 ## 2026-11-17 — Reports & Analytics (`6. Riportok`)
 
 - **Reporting Queries (`Services/ReportService.cs`)**:

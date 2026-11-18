@@ -44,25 +44,23 @@ public class PackageService
             .ThenByDescending(p => p.Id)
             .ToList();
 
-    public Package GetPackageWithTrackingHistory(string trackingNumber)
+    public Package GetPackageWithTrackingHistory(string trackingNumber) =>
+        LoadPackageWithHistory(trackingNumber, trackChanges: false);
+
+    public Package GetPackageForProcessing(string trackingNumber) =>
+        LoadPackageWithHistory(trackingNumber, trackChanges: true);
+
+    private Package LoadPackageWithHistory(string trackingNumber, bool trackChanges)
     {
         string normalized = NormalizeTrackingNumber(trackingNumber);
 
-        return _dbContext.Packages
-                   .AsNoTracking()
-                   .Include(p => p.Sender)
-                   .Include(p => p.Recipient)
-                   .Include(p => p.TrackingHistory.OrderBy(t => t.Timestamp).ThenBy(t => t.Id))
-                   .FirstOrDefault(p => p.TrackingNumber == normalized)
-               ?? throw new BusinessRuleException(
-                   $"Nem található csomag a megadott nyomkövetési azonosítóval ({normalized}).");
-    }
+        IQueryable<Package> query = _dbContext.Packages;
+        if (!trackChanges)
+        {
+            query = query.AsNoTracking();
+        }
 
-    public Package GetPackageForProcessing(string trackingNumber)
-    {
-        string normalized = NormalizeTrackingNumber(trackingNumber);
-
-        return _dbContext.Packages
+        return query
                    .Include(p => p.Sender)
                    .Include(p => p.Recipient)
                    .Include(p => p.TrackingHistory.OrderBy(t => t.Timestamp).ThenBy(t => t.Id))

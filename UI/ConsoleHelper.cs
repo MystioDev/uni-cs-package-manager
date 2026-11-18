@@ -49,6 +49,76 @@ public static class ConsoleHelper
         }
     }
 
+    public static bool TrySelectOption<T>(
+        string title,
+        IReadOnlyList<(string Label, T Value)> options,
+        out T selectedValue,
+        bool allowCancel = true)
+    {
+        while (true)
+        {
+            Console.WriteLine();
+            Console.WriteLine(title);
+            for (int i = 0; i < options.Count; i++)
+            {
+                Console.WriteLine($"{i + 1}. {options[i].Label}");
+            }
+
+            if (allowCancel)
+            {
+                Console.WriteLine("0. Mégse");
+            }
+
+            Console.WriteLine();
+
+            string? choice = ReadString("Választás: ");
+            if (choice is null)
+            {
+                selectedValue = default!;
+                return false;
+            }
+
+            string trimmed = choice.Trim();
+            if (allowCancel && trimmed == "0")
+            {
+                selectedValue = default!;
+                return false;
+            }
+
+            if (int.TryParse(trimmed, NumberStyles.Integer, CultureInfo.InvariantCulture, out int index) &&
+                index >= 1 && index <= options.Count)
+            {
+                selectedValue = options[index - 1].Value;
+                return true;
+            }
+
+            Console.WriteLine("Érvénytelen választás.");
+        }
+    }
+
+    public static int? SelectCustomerId(IReadOnlyList<Customer> customers, string prompt)
+    {
+        if (customers.Count == 0)
+        {
+            Console.WriteLine();
+            Console.WriteLine("Nincs még rögzített ügyfél a rendszerben.");
+            return null;
+        }
+
+        Console.WriteLine();
+        PrintCustomerList(customers);
+        return ReadInt(prompt);
+    }
+
+    public static void PrintCustomerList(IReadOnlyList<Customer> customers)
+    {
+        Console.WriteLine("Elérhető ügyfelek:");
+        foreach (Customer customer in customers)
+        {
+            Console.WriteLine($"[{customer.Id}] {customer.Name}");
+        }
+    }
+
     public static string? ReadString(string prompt)
     {
         Console.Write(prompt);
@@ -110,9 +180,8 @@ public static class ConsoleHelper
                 return null;
             }
 
-            string trimmed = input.Trim();
             if (DateTime.TryParseExact(
-                    trimmed,
+                    input.Trim(),
                     formats,
                     CultureInfo.InvariantCulture,
                     DateTimeStyles.None,
@@ -122,6 +191,32 @@ public static class ConsoleHelper
             }
 
             Console.WriteLine("Hibás dátumformátum: használd a ÉÉÉÉ-HH-NN vagy ÉÉÉÉ.HH.NN formátumot (pl. 2026-11-17).");
+        }
+    }
+
+    public static string? FormatSpecialDetails(Package package) => package switch
+    {
+        FragilePackage fragile =>
+            $"Törékenység: {fragile.FragilityLevel} | Kezelési utasítás: {fragile.HandlingInstructions}",
+        RefrigeratedPackage refrigerated =>
+            $"Tárolási hőmérséklet: {refrigerated.MinTemperatureCelsius:+0.##;-0.##;0} °C .. " +
+            $"{refrigerated.MaxTemperatureCelsius:+0.##;-0.##;0} °C",
+        _ => null
+    };
+
+    public static void PrintTypeSpecificDetails(Package package)
+    {
+        switch (package)
+        {
+            case FragilePackage fragile:
+                Console.WriteLine($"Törékenység:       {fragile.FragilityLevel}");
+                Console.WriteLine($"Kezelési utasítás: {fragile.HandlingInstructions}");
+                break;
+            case RefrigeratedPackage refrigerated:
+                Console.WriteLine(
+                    $"Tárolási tartomány: {refrigerated.MinTemperatureCelsius:+0.##;-0.##;0} °C .. " +
+                    $"{refrigerated.MaxTemperatureCelsius:+0.##;-0.##;0} °C");
+                break;
         }
     }
 
@@ -152,20 +247,7 @@ public static class ConsoleHelper
         Console.WriteLine($"Címzett:           {package.Recipient.Name} (#{package.RecipientId})");
         Console.WriteLine($"Kézbesítési cím:   {package.DeliveryAddress}");
         Console.WriteLine($"Tömeg:             {package.WeightKg:0.##} kg");
-
-        switch (package)
-        {
-            case FragilePackage fragile:
-                Console.WriteLine($"Törékenység:       {fragile.FragilityLevel}");
-                Console.WriteLine($"Kezelési utasítás: {fragile.HandlingInstructions}");
-                break;
-            case RefrigeratedPackage refrigerated:
-                Console.WriteLine(
-                    $"Tárolási tartomány:{refrigerated.MinTemperatureCelsius: +0.##;-0.##; 0} °C .. " +
-                    $"{refrigerated.MaxTemperatureCelsius:+0.##;-0.##;0} °C");
-                break;
-        }
-
+        PrintTypeSpecificDetails(package);
         Console.WriteLine($"Feladás időpontja: {package.CreatedAt:yyyy.MM.dd. HH:mm}");
         Console.WriteLine($"Aktuális állapot:  {package.Status} ({package.Status.ToHungarianLabel()})");
 

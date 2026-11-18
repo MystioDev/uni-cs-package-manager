@@ -139,15 +139,7 @@ public class ReportMenu
 
         foreach (var package in packages)
         {
-            string specialDetails = package switch
-            {
-                FragilePackage fragile =>
-                    $"Törékenység: {fragile.FragilityLevel} | Kezelési utasítás: {fragile.HandlingInstructions}",
-                RefrigeratedPackage refrigerated =>
-                    $"Tárolási hőmérséklet: {refrigerated.MinTemperatureCelsius:+0.##;-0.##;0} °C .. " +
-                    $"{refrigerated.MaxTemperatureCelsius:+0.##;-0.##;0} °C",
-                _ => string.Empty
-            };
+            string specialDetails = ConsoleHelper.FormatSpecialDetails(package) ?? string.Empty;
 
             Console.WriteLine(
                 $"- {package.TrackingNumber} | Típus: {package.PackageTypeLabel} | " +

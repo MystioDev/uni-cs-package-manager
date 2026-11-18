@@ -8,5 +8,6 @@ public static class DatabaseInitializer
     {
         using var context = new AppDbContext();
         context.Database.Migrate();
+        DatabaseSeeder.SeedIfEmpty(context);
     }
 }
