@@ -207,7 +207,7 @@ public class PackageService
         }
     }
 
-    public NormalPackage CreateNormalPackage(
+    public Package CreateNormalPackage(
         int senderId,
         int recipientId,
         DeliveryAddress address,
@@ -221,7 +221,7 @@ public class PackageService
         return RegisterPackage(senderId, recipientId, address, package, NormalPackage.MaxWeightKg);
     }
 
-    public FragilePackage CreateFragilePackage(
+    public Package CreateFragilePackage(
         int senderId,
         int recipientId,
         DeliveryAddress address,
@@ -250,7 +250,7 @@ public class PackageService
         return RegisterPackage(senderId, recipientId, address, package, FragilePackage.MaxWeightKg);
     }
 
-    public RefrigeratedPackage CreateRefrigeratedPackage(
+    public Package CreateRefrigeratedPackage(
         int senderId,
         int recipientId,
         DeliveryAddress address,
@@ -287,12 +287,12 @@ public class PackageService
         return RegisterPackage(senderId, recipientId, address, package, RefrigeratedPackage.MaxWeightKg);
     }
 
-    private TPackage RegisterPackage<TPackage>(
+    private Package RegisterPackage(
         int senderId,
         int recipientId,
         DeliveryAddress address,
-        TPackage package,
-        double maxWeightKg) where TPackage : Package
+        Package package,
+        double maxWeightKg)
     {
         ValidateParticipants(senderId, recipientId);
         DeliveryAddress normalizedAddress = ValidateAndNormalizeAddress(address);
@@ -380,7 +380,7 @@ public class PackageService
             .Where(p => p.TrackingNumber.StartsWith(prefix))
             .Select(p => p.TrackingNumber)
             .AsEnumerable()
-            .Select(tn => int.TryParse(tn[prefix.Length..], out int n) ? n : 0)
+            .Select(tn => int.TryParse(tn.Substring(prefix.Length), out int n) ? n : 0)
             .DefaultIfEmpty(0)
             .Max();
 

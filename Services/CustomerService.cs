@@ -24,13 +24,13 @@ public class CustomerService
 
     public Customer CreateCustomer(string name, string email, string phoneNumber)
     {
-        var (normalizedName, normalizedEmail, normalizedPhone) = ValidateAndNormalize(name, email, phoneNumber);
+        ValidateCustomerInput(name, email, phoneNumber);
 
         var customer = new Customer
         {
-            Name = normalizedName,
-            Email = normalizedEmail,
-            PhoneNumber = normalizedPhone
+            Name = name.Trim(),
+            Email = email.Trim(),
+            PhoneNumber = phoneNumber.Trim()
         };
 
         _dbContext.Customers.Add(customer);
@@ -76,11 +76,11 @@ public class CustomerService
         var customer = _dbContext.Customers.FirstOrDefault(c => c.Id == id)
                        ?? throw new BusinessRuleException($"Nem található ügyfél a megadott azonosítóval ({id}).");
 
-        var (normalizedName, normalizedEmail, normalizedPhone) = ValidateAndNormalize(name, email, phoneNumber);
+        ValidateCustomerInput(name, email, phoneNumber);
 
-        customer.Name = normalizedName;
-        customer.Email = normalizedEmail;
-        customer.PhoneNumber = normalizedPhone;
+        customer.Name = name.Trim();
+        customer.Email = email.Trim();
+        customer.PhoneNumber = phoneNumber.Trim();
 
         _dbContext.SaveChanges();
 
@@ -97,6 +97,7 @@ public class CustomerService
             .Include(p => p.Recipient)
             .Where(p => p.SenderId == customerId)
             .OrderByDescending(p => p.CreatedAt)
+            .ThenByDescending(p => p.Id)
             .ToList();
     }
 
@@ -110,6 +111,7 @@ public class CustomerService
             .Include(p => p.Recipient)
             .Where(p => p.RecipientId == customerId)
             .OrderByDescending(p => p.CreatedAt)
+            .ThenByDescending(p => p.Id)
             .ToList();
     }
 
@@ -122,35 +124,28 @@ public class CustomerService
         }
     }
 
-    private static (string Name, string Email, string PhoneNumber) ValidateAndNormalize(
-        string name,
-        string email,
-        string phoneNumber)
+    private static void ValidateCustomerInput(string name, string email, string phoneNumber)
     {
-        string normalizedName = name?.Trim() ?? string.Empty;
-        if (string.IsNullOrWhiteSpace(normalizedName))
+        if (string.IsNullOrWhiteSpace(name))
         {
             throw new BusinessRuleException("Az ügyfél neve nem lehet üres.");
         }
 
-        string normalizedEmail = email?.Trim() ?? string.Empty;
-        if (string.IsNullOrWhiteSpace(normalizedEmail))
+        string trimmedEmail = email?.Trim() ?? string.Empty;
+        if (string.IsNullOrWhiteSpace(trimmedEmail))
         {
             throw new BusinessRuleException("Az e-mail-cím nem lehet üres.");
         }
 
-        if (!normalizedEmail.Contains('@') || normalizedEmail.StartsWith('@') || normalizedEmail.EndsWith('@'))
+        if (!trimmedEmail.Contains('@') || trimmedEmail.StartsWith('@') || trimmedEmail.EndsWith('@'))
         {
             throw new BusinessRuleException(
                 "Az e-mail-címnek tartalmaznia kell legalább egy '@' karaktert, és az nem lehet az első vagy az utolsó karakter.");
         }
 
-        string normalizedPhone = phoneNumber?.Trim() ?? string.Empty;
-        if (string.IsNullOrWhiteSpace(normalizedPhone))
+        if (string.IsNullOrWhiteSpace(phoneNumber))
         {
             throw new BusinessRuleException("A telefonszám nem lehet üres.");
         }
-
-        return (normalizedName, normalizedEmail, normalizedPhone);
     }
 }

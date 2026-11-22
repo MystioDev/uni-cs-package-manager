@@ -22,7 +22,7 @@ Documentation for the customer management feature implementing **Section 3** of 
    - Projects customer fields along with `SentPackageCount` and `ReceivedPackageCount` into a `CustomerDetails` record in a single EF Core LINQ query.
 4. **Ügyfél adatainak módosítása** (`CustomerService.UpdateCustomer`)
    - Prompts for `Name`, `Email`, and `PhoneNumber` (pressing `Enter` keeps the existing field value).
-   - Re-validates all values via the shared `ValidateAndNormalize` helper before saving.
+   - Re-validates all values via the shared `ValidateCustomerInput` helper before saving.
 5. **Ügyfél által feladott csomagok megjelenítése** (`CustomerService.GetSentPackages`)
    - Verifies customer existence and returns `Packages` where `SenderId == customerId`, ordered by `CreatedAt` descending.
 6. **Ügyfélnek címzett csomagok megjelenítése** (`CustomerService.GetReceivedPackages`)

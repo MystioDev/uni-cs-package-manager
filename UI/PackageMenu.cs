@@ -114,28 +114,27 @@ public class PackageMenu
                 return;
             }
 
-            var statusOptions = availableStatuses
-                .Select(s => (GetActionLabel(package.Status, s), s))
+            var statusLabels = availableStatuses
+                .Select(s => GetActionLabel(package.Status, s))
                 .ToList();
 
-            if (!ConsoleHelper.TrySelectOption("Elérhető következő műveletek:", statusOptions, out PackageStatus chosenStatus))
-            {
-                return;
-            }
+            int? statusIndex = ConsoleHelper.SelectOption("Elérhető következő műveletek:", statusLabels);
+            if (statusIndex is null) return;
+
+            PackageStatus chosenStatus = availableStatuses[statusIndex.Value];
 
             DeliveryFailureReason? failureReason = null;
             if (chosenStatus == PackageStatus.DeliveryFailed)
             {
-                var reasonOptions = Enum.GetValues<DeliveryFailureReason>()
-                    .Select(r => ($"{r} ({r.ToHungarianLabel()})", r))
+                DeliveryFailureReason[] reasons = Enum.GetValues<DeliveryFailureReason>();
+                var reasonLabels = reasons
+                    .Select(r => $"{r} ({r.ToHungarianLabel()})")
                     .ToList();
 
-                if (!ConsoleHelper.TrySelectOption("Sikertelenség oka:", reasonOptions, out DeliveryFailureReason selectedReason))
-                {
-                    return;
-                }
+                int? reasonIndex = ConsoleHelper.SelectOption("Sikertelenség oka:", reasonLabels);
+                if (reasonIndex is null) return;
 
-                failureReason = selectedReason;
+                failureReason = reasons[reasonIndex.Value];
             }
 
             string? note = ConsoleHelper.ReadString("Megjegyzés (opcionális, Enter = nincs): ");
@@ -235,23 +234,23 @@ public class PackageMenu
             ]);
 
     private Package? CreatePackageByChoice(
-        int choice,
+        int choiceIndex,
         int senderId,
         int recipientId,
         DeliveryAddress address,
         double weightKg)
     {
-        if (choice == 1)
+        if (choiceIndex == 0)
         {
             return _packageService.CreateNormalPackage(senderId, recipientId, address, weightKg);
         }
 
-        if (choice == 2)
+        if (choiceIndex == 1)
         {
             return DispatchFragilePackage(senderId, recipientId, address, weightKg);
         }
 
-        if (choice == 3)
+        if (choiceIndex == 2)
         {
             return DispatchRefrigeratedPackage(senderId, recipientId, address, weightKg);
         }
@@ -259,17 +258,17 @@ public class PackageMenu
         return null;
     }
 
-    private FragilePackage? DispatchFragilePackage(
+    private Package? DispatchFragilePackage(
         int senderId,
         int recipientId,
         DeliveryAddress address,
         double weightKg)
     {
-        var levels = Enum.GetValues<FragilityLevel>()
-            .Select(l => (l.ToString(), l))
-            .ToList();
+        FragilityLevel[] levels = Enum.GetValues<FragilityLevel>();
+        var levelLabels = levels.Select(l => l.ToString()).ToList();
 
-        if (!ConsoleHelper.TrySelectOption("Törékenység szintje:", levels, out FragilityLevel fragilityLevel, allowCancel: false))
+        int? levelIndex = ConsoleHelper.SelectOption("Törékenység szintje:", levelLabels, allowCancel: false);
+        if (levelIndex is null)
         {
             return null;
         }
@@ -281,10 +280,10 @@ public class PackageMenu
         }
 
         return _packageService.CreateFragilePackage(
-            senderId, recipientId, address, weightKg, fragilityLevel, instructions);
+            senderId, recipientId, address, weightKg, levels[levelIndex.Value], instructions);
     }
 
-    private RefrigeratedPackage? DispatchRefrigeratedPackage(
+    private Package? DispatchRefrigeratedPackage(
         int senderId,
         int recipientId,
         DeliveryAddress address,
@@ -310,17 +309,23 @@ public class PackageMenu
             senderId, recipientId, address, weightKg, minTemp.Value, maxTemp.Value);
     }
 
-    private static string GetActionLabel(PackageStatus currentStatus, PackageStatus targetStatus) =>
-        (currentStatus, targetStatus) switch
+    private static string GetActionLabel(PackageStatus currentStatus, PackageStatus targetStatus)
+    {
+        if (currentStatus == PackageStatus.DeliveryFailed && targetStatus == PackageStatus.OutForDelivery)
         {
-            (PackageStatus.Registered, PackageStatus.Accepted) => "Átvétel rögzítése (Accepted)",
-            (PackageStatus.Accepted, PackageStatus.AtDepot) => "Elosztóközpontba érkezés rögzítése (AtDepot)",
-            (PackageStatus.AtDepot, PackageStatus.OutForDelivery) => "Kiszállítás megkezdése (OutForDelivery)",
-            (PackageStatus.OutForDelivery, PackageStatus.Delivered) => "Sikeres kézbesítés rögzítése (Delivered)",
-            (PackageStatus.OutForDelivery, PackageStatus.DeliveryFailed) => "Sikertelen kézbesítés rögzítése (DeliveryFailed)",
-            (PackageStatus.DeliveryFailed, PackageStatus.OutForDelivery) => "Új kézbesítési kísérlet indítása (OutForDelivery)",
-            (PackageStatus.DeliveryFailed, PackageStatus.Returning) => "Visszaküldés indítása (Returning)",
-            (PackageStatus.Returning, PackageStatus.Returned) => "Visszaérkezés rögzítése (Returned)",
+            return "Új kézbesítési kísérlet indítása (OutForDelivery)";
+        }
+
+        return targetStatus switch
+        {
+            PackageStatus.Accepted => "Átvétel rögzítése (Accepted)",
+            PackageStatus.AtDepot => "Elosztóközpontba érkezés rögzítése (AtDepot)",
+            PackageStatus.OutForDelivery => "Kiszállítás megkezdése (OutForDelivery)",
+            PackageStatus.Delivered => "Sikeres kézbesítés rögzítése (Delivered)",
+            PackageStatus.DeliveryFailed => "Sikertelen kézbesítés rögzítése (DeliveryFailed)",
+            PackageStatus.Returning => "Visszaküldés indítása (Returning)",
+            PackageStatus.Returned => "Visszaérkezés rögzítése (Returned)",
             _ => $"{targetStatus} ({targetStatus.ToHungarianLabel()})"
         };
+    }
 }

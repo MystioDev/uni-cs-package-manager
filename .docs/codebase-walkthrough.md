@@ -121,13 +121,13 @@ flowchart LR
 ### 6.1. `CustomerService.cs`
 Handles customer CRUD (excluding deletion per specification §3) and customer parcel lookups:
 
-- **`CreateCustomer(name, email, phoneNumber)`**: Validates & normalizes inputs via `ValidateAndNormalize`, inserts `Customer`, saves changes, and returns the saved entity with its generated `Id`.
+- **`CreateCustomer(name, email, phoneNumber)`**: Validates inputs via `ValidateCustomerInput`, trims values, inserts `Customer`, saves changes, and returns the saved entity with its generated `Id`.
 - **`GetAllCustomers()`**: Returns all customers ordered by `Id` (`AsNoTracking`).
 - **`GetCustomerById(id)`**: Loads a single customer or throws `BusinessRuleException`.
 - **`GetCustomerDetails(id)`**: Uses a single LINQ `.Select(c => new CustomerDetails(...))` projection to load customer fields plus `SentPackageCount` and `ReceivedPackageCount` without loading full parcel collections.
-- **`UpdateCustomer(id, name, email, phoneNumber)`**: Fetches tracked `Customer`, re-validates via `ValidateAndNormalize`, updates fields, and calls `SaveChanges()`.
+- **`UpdateCustomer(id, name, email, phoneNumber)`**: Fetches tracked `Customer`, re-validates via `ValidateCustomerInput`, trims and updates fields, and calls `SaveChanges()`.
 - **`GetSentPackages(customerId)` / `GetReceivedPackages(customerId)`**: Calls `EnsureCustomerExists`, includes `Sender` and `Recipient`, and returns parcels ordered by `CreatedAt` descending.
-- **`ValidateAndNormalize`**: Trims inputs, ensures non-empty `Name`, `Email`, `PhoneNumber`, and checks that `Email` contains `@` and neither starts nor ends with `@`.
+- **`ValidateCustomerInput`**: Ensures non-empty `Name`, `Email`, `PhoneNumber`, and checks that `Email` contains `@` and neither starts nor ends with `@`.
 
 ### 6.2. `PackageService.cs`
 Owns parcel creation, tracking ID generation, lifecycle transitions, and delivery attempts:
@@ -141,7 +141,7 @@ Owns parcel creation, tracking ID generation, lifecycle transitions, and deliver
   - Enforces terminal-state protection, `AllowedTransitions` lookup, mandatory `DeliveryFailureReason` when `DeliveryFailed`, and the `MaxDeliveryAttempts = 3` retry cap.
   - Atomically sets `package.Status = targetStatus`, appends a new `TrackingEntry` (`Timestamp = DateTime.Now`, optional trimmed `Note`, optional `FailureReason`), and calls `_dbContext.SaveChanges()`.
 - **`ValidateParticipants(senderId, recipientId)`**: Rejects `senderId == recipientId` and verifies both customers exist.
-- **`CreateNormalPackage`, `CreateFragilePackage`, `CreateRefrigeratedPackage` → `RegisterPackage<TPackage>`**:
+- **`CreateNormalPackage`, `CreateFragilePackage`, `CreateRefrigeratedPackage` → `RegisterPackage`**:
   - Validates type-specific fields (`FragilityLevel` + non-empty `HandlingInstructions`, or valid temperature numbers within `[-30, +20] °C` with `min < max`).
   - `RegisterPackage` validates participants, normalizes & defensively copies `DeliveryAddress`, checks `0 < WeightKg <= maxWeightKg` (`30` / `10` / `20`), generates the next `PKG-YYYY-XXXXX` ID via `GenerateUniqueTrackingNumber` (inspecting existing `PKG-{year}-` prefixes and incrementing `max + 1`), sets `Status = Registered`, attaches the initial `Registered` `TrackingEntry`, and saves.
 
@@ -158,7 +158,7 @@ Implements the 6 search queries from specification §9 (all `AsNoTracking()` wit
 Implements all 6 SQLite-backed EF Core / LINQ aggregations from specification §10:
 
 - **`GetPackageCountsByStatus()`** (10.1): `GroupBy(p => p.Status)` with `Count()` in SQLite, ordered by `Count` descending. *(Uses an anonymous projection before `OrderByDescending` + `.AsEnumerable().Select(...)` so EF Core SQLite translates `ORDER BY COUNT(*)` cleanly to SQL.)*
-- **`GetPackageTypeStatistics()`** (10.2): Groups by EF Core's shadow discriminator `EF.Property<string>(p, "PackageType")`, computing `Count()`, `Sum(WeightKg)`, and `Average(WeightKg)` in SQLite, then merges with all 3 types so empty types still appear with `0`, ordered by `Count` descending.
+- **`GetPackageTypeStatistics()`** (10.2): Calls `BuildTypeStats<TPackage>` (`OfType<TPackage>().GroupBy(_ => 1)`) in SQLite for `NormalPackage`, `FragilePackage`, and `RefrigeratedPackage` to compute `Count`, `Sum(WeightKg)`, and `Average(WeightKg)` (defaulting to `0` when empty), ordered by `Count` descending.
 - **`GetTopActiveSenders(count = 5)`** (10.3): Groups by `{ p.SenderId, p.Sender.Name }`, computes `Count()` and `Sum(WeightKg)` in SQLite, orders descending, and `.Take(count)` in SQL before mapping to `TopSenderReportRow`.
 - **`GetDeliveryFailureReasonStats()`** (10.4): Groups `TrackingEntries` where `Status == DeliveryFailed && FailureReason != null` in SQLite, then maps all 3 `DeliveryFailureReason` enum values (including `0`-count reasons) sorted by frequency descending.
 - **`GetPeriodDispatchReport(startDate, endDate)`** (10.5): Validates `startDate <= endDate`, computes period `Count`, `Sum`, `Average` in SQLite via `GroupBy(_ => 1)`, and fetches matching parcels ordered by `CreatedAt` ascending.
@@ -172,7 +172,7 @@ Implements all 6 SQLite-backed EF Core / LINQ aggregations from specification §
 Centralizes all menu navigation, safe input parsing, and display formatting:
 
 - **`RunMenu`**: Renders numbered options + `"0. {exitLabel}"`, reads input cleanly, exits on `"0"` or `EOF` (`null`), and prints `"Érvénytelen választás."` on unknown keys without throwing.
-- **`TrySelectOption<T>` & `SelectOption`**: Shared numbered-choice loop used for package types, fragility levels, next lifecycle actions, failure reasons, search statuses, and search types (`SelectOption` returns the 1-based choice index or `null`).
+- **`SelectOption`**: Shared numbered-choice loop returning the 0-based selected index (or `null` on cancel/`EOF`), used for package types, fragility levels, next lifecycle actions, failure reasons, search statuses, and search types.
 - **`SelectCustomerId` & `PrintCustomerList`**: Checks empty customer list, prints `[Id] Name`, and calls `ReadInt`.
 - **`ReadString`, `ReadInt`, `ReadDouble`, `ReadDate`**: Safe input readers that return `null` on `EOF` and loop with Hungarian error messages on invalid integers, decimals (accepting both `.` and `,`, rejecting `NaN`/`Infinity`), or dates (`yyyy-MM-dd`, `yyyy.MM.dd`, `yyyy/MM/dd`).
 - **`PrintPackages` & `PrintPackageDetails`**: Shared single-line summary list formatter and unified full detail renderer (`title` optional, `SpecialDetails` printed when non-null, and optional chronological `TrackingHistory` ordered oldest first).

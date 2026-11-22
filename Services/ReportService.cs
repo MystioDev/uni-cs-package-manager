@@ -56,32 +56,38 @@ public class ReportService
 
     public IReadOnlyList<PackageTypeStatsReportRow> GetPackageTypeStatistics()
     {
-        var groupedByType = _dbContext.Packages
+        var rows = new List<PackageTypeStatsReportRow>
+        {
+            BuildTypeStats<NormalPackage>("Normál"),
+            BuildTypeStats<FragilePackage>("Törékeny"),
+            BuildTypeStats<RefrigeratedPackage>("Hűtést igénylő")
+        };
+
+        return rows
+            .OrderByDescending(r => r.Count)
+            .ThenBy(r => r.TypeLabel)
+            .ToList();
+    }
+
+    private PackageTypeStatsReportRow BuildTypeStats<TPackage>(string typeLabel) where TPackage : Package
+    {
+        var summary = _dbContext.Packages
+            .OfType<TPackage>()
             .AsNoTracking()
-            .GroupBy(p => EF.Property<string>(p, "PackageType"))
+            .GroupBy(_ => 1)
             .Select(g => new
             {
-                PackageType = g.Key,
                 Count = g.Count(),
                 TotalWeightKg = g.Sum(p => p.WeightKg),
                 AverageWeightKg = g.Average(p => p.WeightKg)
             })
-            .ToDictionary(x => x.PackageType);
+            .FirstOrDefault();
 
-        (string Key, string Label)[] allTypes =
-        [
-            ("Normal", "Normál"),
-            ("Fragile", "Törékeny"),
-            ("Refrigerated", "Hűtést igénylő")
-        ];
-
-        return allTypes
-            .Select(t => groupedByType.TryGetValue(t.Key, out var row)
-                ? new PackageTypeStatsReportRow(t.Label, row.Count, row.TotalWeightKg, row.AverageWeightKg)
-                : new PackageTypeStatsReportRow(t.Label, 0, 0.0, 0.0))
-            .OrderByDescending(r => r.Count)
-            .ThenBy(r => r.TypeLabel)
-            .ToList();
+        return new PackageTypeStatsReportRow(
+            typeLabel,
+            summary?.Count ?? 0,
+            summary?.TotalWeightKg ?? 0.0,
+            summary?.AverageWeightKg ?? 0.0);
     }
 
     public IReadOnlyList<TopSenderReportRow> GetTopActiveSenders(int count = 5) =>

@@ -49,11 +49,7 @@ public static class ConsoleHelper
         }
     }
 
-    public static bool TrySelectOption<T>(
-        string title,
-        IReadOnlyList<(string Label, T Value)> options,
-        out T selectedValue,
-        bool allowCancel = true)
+    public static int? SelectOption(string title, IReadOnlyList<string> options, bool allowCancel = true)
     {
         while (true)
         {
@@ -61,7 +57,7 @@ public static class ConsoleHelper
             Console.WriteLine(title);
             for (int i = 0; i < options.Count; i++)
             {
-                Console.WriteLine($"{i + 1}. {options[i].Label}");
+                Console.WriteLine($"{i + 1}. {options[i]}");
             }
 
             if (allowCancel)
@@ -74,34 +70,22 @@ public static class ConsoleHelper
             string? choice = ReadString("Választás: ");
             if (choice is null)
             {
-                selectedValue = default!;
-                return false;
+                return null;
             }
 
             string trimmed = choice.Trim();
             if (allowCancel && trimmed == "0")
             {
-                selectedValue = default!;
-                return false;
+                return null;
             }
 
-            if (int.TryParse(trimmed, NumberStyles.Integer, CultureInfo.InvariantCulture, out int index) &&
-                index >= 1 && index <= options.Count)
+            if (int.TryParse(trimmed, out int number) && number >= 1 && number <= options.Count)
             {
-                selectedValue = options[index - 1].Value;
-                return true;
+                return number - 1;
             }
 
             Console.WriteLine("Érvénytelen választás.");
         }
-    }
-
-    public static int? SelectOption(string title, IReadOnlyList<string> labels, bool allowCancel = true)
-    {
-        var options = labels.Select((label, index) => (label, index + 1)).ToList();
-        return TrySelectOption(title, options, out int selectedIndex, allowCancel)
-            ? selectedIndex
-            : null;
     }
 
     public static int? SelectCustomerId(IReadOnlyList<Customer> customers, string prompt)
@@ -144,7 +128,7 @@ public static class ConsoleHelper
                 return null;
             }
 
-            if (int.TryParse(input.Trim(), NumberStyles.Integer, CultureInfo.InvariantCulture, out int value))
+            if (int.TryParse(input.Trim(), out int value))
             {
                 return value;
             }

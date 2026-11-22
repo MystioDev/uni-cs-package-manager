@@ -97,14 +97,18 @@ public class SearchMenu
 
     private void SearchByStatus()
     {
-        var statuses = Enum.GetValues<PackageStatus>()
-            .Select(s => ($"{s} ({s.ToHungarianLabel()})", s))
+        PackageStatus[] statuses = Enum.GetValues<PackageStatus>();
+        var statusLabels = statuses
+            .Select(s => $"{s} ({s.ToHungarianLabel()})")
             .ToList();
 
-        if (!ConsoleHelper.TrySelectOption("Válassz csomagállapotot:", statuses, out PackageStatus status))
+        int? statusIndex = ConsoleHelper.SelectOption("Válassz csomagállapotot:", statusLabels);
+        if (statusIndex is null)
         {
             return;
         }
+
+        PackageStatus status = statuses[statusIndex.Value];
 
         try
         {
@@ -126,9 +130,9 @@ public class SearchMenu
             "Válassz csomagtípust:",
             ["Normál csomag", "Törékeny csomag", "Hűtést igénylő csomag"]);
 
-        if (choice == 1) PrintPackagesByType<NormalPackage>("Normál csomagok:");
-        else if (choice == 2) PrintPackagesByType<FragilePackage>("Törékeny csomagok:");
-        else if (choice == 3) PrintPackagesByType<RefrigeratedPackage>("Hűtést igénylő csomagok:");
+        if (choice == 0) PrintPackagesByType<NormalPackage>("Normál csomagok:");
+        else if (choice == 1) PrintPackagesByType<FragilePackage>("Törékeny csomagok:");
+        else if (choice == 2) PrintPackagesByType<RefrigeratedPackage>("Hűtést igénylő csomagok:");
     }
 
     private void PrintPackagesByType<TPackage>(string header) where TPackage : Package

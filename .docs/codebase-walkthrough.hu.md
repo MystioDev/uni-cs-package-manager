@@ -121,13 +121,13 @@ A [`Program.Main`](../Program.cs) négy lépésben indítja el és köti össze 
 ### 6.1. `CustomerService.cs`
 Az ügyfélkezelési műveleteket valósítja meg (törlés nélkül, a 3. fejezet szerint):
 
-- **`CreateCustomer(name, email, phoneNumber)`**: A `ValidateAndNormalize` segítségével ellenőrzi és levágja a szóközöket, elmenti az új `Customer` rekordot, majd visszaadja a generált `Id`-val.
+- **`CreateCustomer(name, email, phoneNumber)`**: A `ValidateCustomerInput` segítségével ellenőrzi a mezőket, levágja a szóközöket, elmenti az új `Customer` rekordot, majd visszaadja a generált `Id`-val.
 - **`GetAllCustomers()`**: Az összes ügyfelet `Id` szerint növekvő sorrendben adja vissza (`AsNoTracking`).
 - **`GetCustomerById(id)`**: Betölti az ügyfelet, vagy nem létező azonosító esetén `BusinessRuleException`-t dob.
 - **`GetCustomerDetails(id)`**: Egyetlen EF Core LINQ `.Select(c => new CustomerDetails(...))` projekcióval kéri le az adatokat és a `SentPackageCount` / `ReceivedPackageCount` darabszámokat.
-- **`UpdateCustomer(id, name, email, phoneNumber)`**: Betölti a követett entitást, újravalidálja a mezőket a `ValidateAndNormalize` metódussal, majd ment.
+- **`UpdateCustomer(id, name, email, phoneNumber)`**: Betölti a követett entitást, újravalidálja a mezőket a `ValidateCustomerInput` metódussal, majd ment.
 - **`GetSentPackages(customerId)` / `GetReceivedPackages(customerId)`**: Ellenőrzi az ügyfél létezését (`EnsureCustomerExists`), betölti a `Sender` és `Recipient` adatokat, és `CreatedAt` szerint csökkenő sorrendben adja vissza a csomagokat.
-- **`ValidateAndNormalize`**: Ellenőrzi, hogy a `Name`, `Email` és `PhoneNumber` nem üres, illetve az `Email` tartalmaz `@` jelet, és az nem az első vagy az utolsó karakter.
+- **`ValidateCustomerInput`**: Ellenőrzi, hogy a `Name`, `Email` és `PhoneNumber` nem üres, illetve az `Email` tartalmaz `@` jelet, és az nem az első vagy az utolsó karakter.
 
 ### 6.2. `PackageService.cs`
 Kezeli a csomagfeladást, a nyomkövetési azonosító generálását, az állapotgépet és a kézbesítési kísérleteket:
@@ -141,7 +141,7 @@ Kezeli a csomagfeladást, a nyomkövetési azonosító generálását, az állap
   - Üzleti szinten ellenőrzi a végállapot-tiltást, az `AllowedTransitions` szabályt, `DeliveryFailed` esetén a kötelező `DeliveryFailureReason` értéket, valamint a 3 sikertelen kísérlet feletti újrakezdeményezés tiltását.
   - Egyetlen tranzakcióként (`SaveChanges()`) állítja be a `package.Status` értéket és fűzi hozzá az új `TrackingEntry` bejegyzést.
 - **`ValidateParticipants(senderId, recipientId)`**: Tiltja, hogy a feladó és a címzett azonos legyen, és ellenőrzi mindkét ügyfél létezését.
-- **`CreateNormalPackage`, `CreateFragilePackage`, `CreateRefrigeratedPackage` → `RegisterPackage<TPackage>`**:
+- **`CreateNormalPackage`, `CreateFragilePackage`, `CreateRefrigeratedPackage` → `RegisterPackage`**:
   - Ellenőrzi a típusspecifikus adatokat (`FragilityLevel` + nem üres `HandlingInstructions`, vagy `[-30, +20] °C` közötti, `min < max` hőmérsékleti tartomány).
   - A `RegisterPackage` ellenőrzi a résztvevőket, normalizálja és lemásolja a `DeliveryAddress`-t, ellenőrzi a tömeget (`0 < WeightKg <= maxWeightKg`: `30` / `10` / `20`), legenerálja a következő egyedi `PKG-ÉÉÉÉ-XXXXX` azonosítót (`GenerateUniqueTrackingNumber`), beállítja a `Registered` állapotot, létrehozza az első `TrackingEntry`-t, és elmenti.
 
@@ -158,7 +158,7 @@ A specifikáció 9. fejezetében előírt hat keresést valósítja meg EF Core 
 A specifikáció 10. fejezetében szereplő hat SQLite-alapú EF Core / LINQ riportot valósítja meg:
 
 - **`GetPackageCountsByStatus()`** (10.1): `GroupBy(p => p.Status)` és `Count()` az SQLite-ban, csomagszám szerint csökkenő sorrendben. *(Az anonim projekció + `OrderByDescending` utáni `.AsEnumerable().Select(...)` biztosítja, hogy az EF Core SQLite közvetlenül SQL `ORDER BY COUNT(*)` utasításra fordítsa a lekérdezést.)*
-- **`GetPackageTypeStatistics()`** (10.2): Az `EF.Property<string>(p, "PackageType")` diszkriminátor alapján aggregál darabszámot, össztömeget (`Sum`) és átlagtömeget (`Average`) SQLite-ban, majd biztosítja, hogy mindhárom típus megjelenjen (üres típusnál `0` értékekkel), darabszám szerint csökkenő sorrendben.
+- **`GetPackageTypeStatistics()`** (10.2): A `BuildTypeStats<TPackage>` segédfüggvénnyel (`OfType<TPackage>().GroupBy(_ => 1)`) SQLite-ban számítja ki mindhárom csomagtípus darabszámát, össztömegét (`Sum`) és átlagtömegét (`Average`), üres típusnál `0` értékekkel, darabszám szerint csökkenő sorrendben.
 - **`GetTopActiveSenders(count = 5)`** (10.3): `{ p.SenderId, p.Sender.Name }` szerinti csoportosítással és `Take(5)` korláttal adja vissza az 5 legtöbb csomagot feladó ügyfelet.
 - **`GetDeliveryFailureReasonStats()`** (10.4): A `TrackingEntries` táblából aggregálja a `DeliveryFailed` bejegyzések `FailureReason` értékeit SQLite-ban, és mindhárom enum értéket megjeleníti gyakoriság szerint csökkenő sorrendben.
 - **`GetPeriodDispatchReport(startDate, endDate)`** (10.5): Ellenőrzi a dátumtartományt, SQLite-ban kiszámolja a darabszámot, össztömeget és átlagtömeget (`GroupBy(_ => 1)`), majd visszaadja az időszak csomagjait `CreatedAt` szerint növekvő sorrendben.
@@ -172,7 +172,7 @@ A specifikáció 10. fejezetében szereplő hat SQLite-alapú EF Core / LINQ rip
 Összefogja a menükezelést, a biztonságos adatbekérést és a megjelenítést:
 
 - **`RunMenu`**: Megjeleníti a számozott menüpontokat és a `"0. {exitLabel}"` kilépést, `EOF` (`null`) esetén tisztán kilép, hibás választásnál figyelmeztet és újrakérdez.
-- **`TrySelectOption<T>` és `SelectOption`**: Közös számozott választóciklus a csomagtípus, törékenységi szint, következő állapot, sikertelenségi ok és keresési szűrők bekéréséhez (a `SelectOption` 1-alapú sorszámot vagy `null`-t ad vissza).
+- **`SelectOption`**: Közös számozott választóciklus, amely a 0-alapú indexet (vagy mégse/`EOF` esetén `null`-t) adja vissza a csomagtípus, törékenységi szint, következő állapot, sikertelenségi ok és keresési szűrők bekéréséhez.
 - **`SelectCustomerId` és `PrintCustomerList`**: Ügyféllistázás üreslista-kezeléssel és biztonságos `ReadInt` bekéréssel.
 - **`ReadString`, `ReadInt`, `ReadDouble`, `ReadDate`**: Biztonságos beolvasók (`EOF` esetén `null`-t adnak vissza, hibás szám vagy dátum esetén figyelmeztetéssel újrakérdeznek; a `ReadDouble` a `.` és `,` tizedeselválasztót is elfogadja és tiltja a `NaN`/`Infinity` értékeket).
 - **`PrintPackages` és `PrintPackageDetails`**: Egysoros csomaglistázás, valamint egységes részletes csomagnézet (opcionális címsorral, a `Package.SpecialDetails` polimorf megjelenítésével és opcionális, legrégebbi bejegyzéssel induló nyomkövetéssel).
